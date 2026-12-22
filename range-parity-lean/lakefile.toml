@@ -1,9 +1,12 @@
 name = "rangeParity"
 version = "0.1.0"
-defaultTargets = ["RangeParity"]
+defaultTargets = ["RangeParity", "SevenFourths"]
 
 [[lean_lib]]
 name = "RangeParity"
+
+[[lean_lib]]
+name = "SevenFourths"
 
 [[require]]
 name = "mathlib"

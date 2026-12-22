@@ -24,6 +24,12 @@ jobs:
           set -eo pipefail
           lake env lean -DwarningAsError=true Audit.lean | tee "$RUNNER_TEMP/audit.txt"
           python3 scripts/check_axioms.py "$RUNNER_TEMP/audit.txt"
+      - name: Inspect the seven-fourths library
+        shell: bash
+        run: |
+          set -eo pipefail
+          lake env lean -DwarningAsError=true AuditSevenFourths.lean | tee "$RUNNER_TEMP/audit74.txt"
+          python3 scripts/check_axioms.py "$RUNNER_TEMP/audit74.txt" AuditSevenFourths.lean
       - name: Check the standalone proof
         run: |
           python3 scripts/bundle.py --check
