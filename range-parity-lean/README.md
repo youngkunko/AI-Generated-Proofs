@@ -43,6 +43,10 @@ The earlier `TrialsModel.certificates` needed a `Window` for each epoch. [Machin
 
 Appendix B of the note describes the formal proof. Sections 2–9 use one deposit per step and a separate tape-fixing argument. They give a paper route to the same exponent. Lean uses grouped rounds and explicit finite inequalities. Tabulating a general almost surely terminating program as total trees and taking asymptotic limits are paper arguments. The checked theorem starts at the decision-tree interface. It does not import an external cell-probe API.
 
+## Seven fourths (partial)
+
+The [SevenFourths](SevenFourths) library builds on these files toward the $D^{7/4}$ bound. [Run.seven_fourths](SevenFourths/Main.lean) proves $|E|^{7/4}\le 400\cdot4R(C+1)\,\mathbb E Q$ from an epoch simulation at the seven-fourths budgets: $v^3$ required words, a test window of width $v^2$ and decoder degree $Cv^4$. The library also checks the finite lemmas the seven-fourths protocol uses (forcing, second moment, forecasted branching, missed forecasts, coverage by $s$ disjoint gaps, the Chebyshev degree $2kv^4$). Building that simulation from an arbitrary machine is not formalized yet. See [the note](docs/seven-fourths.md) for the exact scope.
+
 ## Reproduce
 
 Use Lean and mathlib v4.24.0. From the project root with Elan and Python 3.10 or newer installed, run
@@ -53,6 +57,8 @@ lake exe cache get
 lake build
 lake env lean -DwarningAsError=true Audit.lean > audit.log
 python3 scripts/check_axioms.py audit.log
+lake env lean -DwarningAsError=true AuditSevenFourths.lean > audit74.log
+python3 scripts/check_axioms.py audit74.log AuditSevenFourths.lean
 python3 scripts/bundle.py --check
 lake env lean -DwarningAsError=true ParityFiveThirds.lean
 lake env lean -DwarningAsError=true tests/Boundary.lean

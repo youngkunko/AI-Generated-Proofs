@@ -1,0 +1,97 @@
+RangeParity.Run.seven_fourths {Ω σ : Type} [Fintype Ω] {E : Finset ℕ} (z : RangeParity.Run Ω σ E) {R C : ℕ} (hR : 0 < R)
+  (hD : 4 * R * (C + 1) ≤ E.card) (simulation : z.Simulates74 R C) :
+  ↑E.card ^ (7 / 4) ≤ 400 * ↑(4 * R * (C + 1)) * z.cost
+RangeParity.Run.seven_fourths_scale {Ω σ : Type} [Fintype Ω] {E : Finset ℕ} (z : RangeParity.Run Ω σ E) {R C : ℕ}
+  {a L : ℝ} (hR : 0 < R) (hD : 4 * R * (C + 1) ≤ E.card) (simulation : z.Simulates74 R C) (ha : 0 ≤ a) (hL : 0 ≤ L)
+  (scale : L ≤ a * ↑E.card) : L ^ (7 / 4) ≤ a ^ (7 / 4) * (400 * ↑(4 * R * (C + 1)) * z.cost)
+def RangeParity.Run.Simulates74 : {Ω σ : Type} →
+  [inst : Fintype Ω] → {E : Finset ℕ} → RangeParity.Run Ω σ E → ℕ → ℕ → Prop :=
+fun {Ω σ} [Fintype Ω] {E} z R C =>
+  ∀ (v : ℕ),
+    0 < v →
+      4 * R * (C + 1) * v ^ 4 ≤ E.card →
+        ∀ i ∈ E, ∃ k, 16 ≤ k ∧ ∃ b, (z.trials74 v).mass i ≤ b.rate + 1 / 200 ∧ b.Represented E.card R (C * v) v
+def RangeParity.Run.trials74 : {Ω σ : Type} →
+  [inst : Fintype Ω] → {E : Finset ℕ} → RangeParity.Run Ω σ E → (v : ℕ) → RangeParity.Trials Ω E (v ^ 3) :=
+fun {Ω σ} [Fintype Ω] {E} z v =>
+  { μ := z.μ, probes := z.probes, correct := z.correct, bad := fun x => (z.trace (v ^ 2) x).badCaps (v ^ 3) (4 * v ^ 5),
+    inside := ⋯, accurate := ⋯, charge := ⋯ }
+def RangeParity.Traffic.Trace.badCaps.{u_1} : {σ : Type u_1} →
+  {E : Finset ℕ} → {a : ℕ} → RangeParity.Traffic.Trace σ E a → ℕ → ℕ → Finset ℕ :=
+fun {σ} {E} {a} z H M => {i ∈ E | H < (z.changes i).card ∨ M < (z.tests i).card}
+def RangeParity.Experiment.Represented : {k : ℕ} → RangeParity.Experiment k → ℕ → ℕ → ℕ → ℕ → Prop :=
+fun {k} z D R C v =>
+  ∀ (s : Finset (Fin k)),
+    ¬RangeParity.Selector.small Finset.univ s →
+      ∃ p, ∀ (x : z.X) (qs : z.Batch), |p.estimate (C * v ^ 3) x qs - z.ideal s x qs| ≤ (58 / 100) ^ k / 8
+'RangeParity.Run.seven_fourths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Run.seven_fourths_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+RangeParity.SevenFourths.exponent {D K v : ℕ} {t : ℝ} (hK : 0 < K) (hi : D < K * (v + 1) ^ 4)
+  (charge : ↑D * (↑v ^ 3 + 1) ≤ 100 * t) : ↑D ^ (7 / 4) ≤ 400 * ↑K * t
+RangeParity.SevenFourths.price (C v : ℕ) (hv : 0 < v) : 100 * (v + 1) * v ^ 3 + C * (2 * v ^ 4) ≤ (200 + 2 * C) * v ^ 4
+RangeParity.SevenFourths.batch_filter {k v : ℕ} (hk : 0 < k) (hv : 0 < v) :
+  have N := k * (4 * v ^ 5);
+  have J := k * v ^ 3;
+  have d := 165 * (2 * (k * v ^ 4));
+  ∃ p,
+    Polynomial.eval 0 p = 1 ∧
+      p.natDegree ≤ d ∧
+        RangeParity.CoeffNorm.Cost N p d (Real.exp (993 * ↑(2 * (k * v ^ 4)))) ∧
+          ∀ (t : RangeParity.Branches.Tree),
+            t.depth ≤ N →
+              (t.result ≠ none → t.needed ≤ J) →
+                t.Bounded → |(t.eval J fun e => Polynomial.eval (↑e) p) - t.ideal| ≤ Real.exp (-10 * ↑J)
+RangeParity.SevenFourths.good_rate.{u_1} {ι : Type u_1} (P : Finset ι) (b : ι → ℝ) {s : ℕ} (hs : 0 < s) :
+  ∃ r ∈ Finset.Icc 1 s, (RangeParity.SevenFourths.gaps P b r).card ≤ P.card / s
+RangeParity.SevenFourths.gap_budget.{u_1} {ι : Type u_1} (P : Finset ι) (b : ι → ℝ) {v : ℕ} (hv : 0 < v)
+  (hP : P.card ≤ v ^ 3) : ∃ r ∈ Finset.Icc 1 v, (RangeParity.SevenFourths.gaps P b r).card ≤ v ^ 2
+RangeParity.SevenFourths.Forcing.E_Z.{u_1} {ι : Type u_1} [Fintype ι] [DecidableEq ι] {p : ℝ} (hp : p ≠ 0)
+  (R : Finset ι) : RangeParity.SevenFourths.Forcing.E p (RangeParity.SevenFourths.Forcing.Z p R) = 1
+RangeParity.SevenFourths.Forcing.E_Z_mul.{u_1} {ι : Type u_1} [Fintype ι] [DecidableEq ι] {p : ℝ} (hp : p ≠ 0)
+  (R R' : Finset ι) :
+  (RangeParity.SevenFourths.Forcing.E p fun S =>
+      RangeParity.SevenFourths.Forcing.Z p R S * RangeParity.SevenFourths.Forcing.Z p R' S) =
+    (p ^ (R ∩ R').card)⁻¹
+RangeParity.SevenFourths.Forcing.E_condition.{u_1} {ι : Type u_1} [Fintype ι] [DecidableEq ι] (B : Finset ι) {p : ℝ}
+  (hp : p ≠ 0) {φ : (ι → Bool) → ℝ} (hφ : RangeParity.SevenFourths.Forcing.Inside B φ) {R₁ R₂ : Finset ι} (h₁ : R₁ ⊆ B)
+  (h₂ : Disjoint R₂ B) :
+  (RangeParity.SevenFourths.Forcing.E p fun S => φ S * RangeParity.SevenFourths.Forcing.Z p (R₁ ∪ R₂) S) =
+    RangeParity.SevenFourths.Forcing.E p fun S => φ S * RangeParity.SevenFourths.Forcing.Z p R₁ S
+RangeParity.SevenFourths.Forcing.var_le.{u_1, u_2} {ι : Type u_1} [Fintype ι] [DecidableEq ι] {Q : Type u_2} [Fintype Q]
+  {p ε F : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (hε : 0 ≤ ε) (hF : 0 ≤ F) (c : Q → ℝ) (hc : ∀ (q : Q), 0 ≤ c q)
+  (R : Q → Finset ι)
+  (overlap : ∀ (q : Q), ∀ I ⊆ R q, I.Nonempty → (∑ q', c q' * if I ⊆ R q' then 1 else 0) ≤ F * (ε * p) ^ I.card) :
+  (RangeParity.SevenFourths.Forcing.E p fun S => RangeParity.SevenFourths.Forcing.Y p c R S ^ 2) -
+      RangeParity.SevenFourths.Forcing.E p (RangeParity.SevenFourths.Forcing.Y p c R) ^ 2 ≤
+    F * ∑ q, c q * ∑ I ∈ (R q).powerset with I.Nonempty, ε ^ I.card
+RangeParity.SevenFourths.Branching.mass_le.{u_1} {σ : Type u_1} [Fintype σ] (b : RangeParity.SevenFourths.Branching σ)
+  {τ : ℝ} (hτ : 0 ≤ τ) (step : ∀ (t : ℕ) (x : σ), (b.kernel t x).avg (b.mult t x) ≤ 1 + τ) (T t : ℕ) (x : σ) :
+  b.mass T t x ≤ (1 + τ) ^ T
+RangeParity.SevenFourths.forecast_step.{u_1} {σ : Type u_1} [Fintype σ] (μ : RangeParity.Law σ) (pos : σ → Prop)
+  [DecidablePred pos] {τ : ℝ} (m : σ → ℝ)
+  (hm : ∀ (x : σ), m x ≤ 1 + if (μ.avg fun y => if pos y then 1 else 0) < τ then if pos x then 1 else 0 else τ) :
+  μ.avg m ≤ 1 + τ
+RangeParity.SevenFourths.missed_sqrt {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ 1) {N : ℕ} (hN : 0 < N) :
+  (√r * (1 - r) ^ N) ^ 2 ≤ 1 / (2 * ↑N)
+RangeParity.SevenFourths.binomial_tail {ε : ℝ} (hε : 0 ≤ ε) {n : ℕ} (h : ↑n * ε ≤ 1 / 2) : (1 + ε) ^ n - 1 ≤ 2 * ↑n * ε
+'RangeParity.SevenFourths.exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.batch_filter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.good_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.gap_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.smooth_of_uncovered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.Forcing.E_Z' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.Forcing.E_Z_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.Forcing.inv_pow_eq_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.Forcing.E_condition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.Forcing.var_Y' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.Forcing.var_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.Forcing.cauchy_schwarz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.Branching.mass_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.Branching.total_mass_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.forecast_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.growth_le_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.missed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.missed_sqrt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.subset_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SevenFourths.binomial_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
