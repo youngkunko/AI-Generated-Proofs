@@ -1,0 +1,17 @@
+name: Lean
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: "true"
+          use-mathlib-cache: "true"
+      - name: Inspect hypotheses and axiom dependencies
+        run: lake env lean -DwarningAsError=true Audit.lean
+      - name: Check the standalone proof
+        run: lake env lean -DwarningAsError=true ParityFiveThirds.lean
