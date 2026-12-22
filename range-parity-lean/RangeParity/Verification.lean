@@ -29,7 +29,7 @@ lemma mask_mgf (p : ℝ) {xs : List A} (hn : xs.Nodup) :
       apply expect_congr
       intro R hR
       have hu : a ∉ R := fun h => ha (List.mem_toFinset.mp (hR h))
-      rw [Finset.card_insert_of_not_mem hu, pow_succ, mul_comm]
+      rw [Finset.card_insert_of_notMem hu, pow_succ, mul_comm]
     rw [expect, hx, scale_expect p ys 2 (fun R => (2:ℝ)^R.card), ih hy, List.length_cons,
       pow_succ]
     ring

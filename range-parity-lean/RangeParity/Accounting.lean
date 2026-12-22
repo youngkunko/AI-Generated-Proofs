@@ -26,7 +26,7 @@ structure Trials (Ω : Type*) [Fintype Ω] (E : Finset ℕ) (h : ℕ) where
   correct : Ω → Bool
   bad : Ω → Finset ℕ
   inside : ∀ x, bad x ⊆ E
-  accurate : (2:ℝ)/3 ≤ μ.avg (fun x => if correct x then 1 else 0)
+  accurate : (133:ℝ)/200 ≤ μ.avg (fun x => if correct x then 1 else 0)
   charge : ∀ x, (h+1) * (bad x).card ≤ 3 * probes x
 
 namespace Trials
@@ -51,7 +51,7 @@ theorem pointwise (x : Ω) :
         rw [show E \ z.bad x = E.filter (fun i => i ∉ z.bad x) by ext; simp,
           Finset.card_filter]
         simp [keep, hc, ht]
-      rw [hs, Finset.card_sdiff (z.inside x),
+      rw [hs, Finset.card_sdiff_of_subset (z.inside x),
         Nat.cast_sub (Finset.card_le_card (z.inside x)), if_pos hc]
       have h0 : ((h:ℝ)+1) * (z.bad x).card ≤ 3 * (z.probes x:ℝ) := by
         exact_mod_cast z.charge x
@@ -63,7 +63,7 @@ theorem pointwise (x : Ω) :
   · simp [keep, hc]
 
 theorem total_charge :
-    ((E.card:ℝ) * (2/3) - ∑ i ∈ E, z.mass i) * ((h:ℝ)+1) ≤ 3*z.cost := by
+    ((E.card:ℝ) * (133/200) - ∑ i ∈ E, z.mass i) * ((h:ℝ)+1) ≤ 3*z.cost := by
   have ha := z.accurate
   have aux : ∑ i ∈ E, z.mass i = ∑ x, z.μ.w x * ∑ i ∈ E, z.keep i x := by
     unfold mass Law.avg

@@ -92,9 +92,9 @@ theorem force_eq (p : ℝ) (hn : xs.Nodup) (P : Finset A) (hP : P ⊆ xs.toFinse
       simp only [hsame, Finset.subset_insert_iff, htail, mul_zero, add_zero]
       rw [← hstep, ← Finset.card_erase_add_one haP, pow_succ]
       ring
-    · have hyP : P ⊆ ys.toFinset := (Finset.subset_insert_iff_of_not_mem haP).mp hP
+    · have hyP : P ⊆ ys.toFinset := (Finset.subset_insert_iff_of_notMem haP).mp hP
       have hstep := ih hy P hyP (fun R => f (insert a R))
-      simp only [Finset.insert_union, Finset.subset_insert_iff_of_not_mem haP]
+      simp only [Finset.insert_union, Finset.subset_insert_iff_of_notMem haP]
       rw [← hstep, ← ih hy P hyP f]
       ring
 
@@ -337,11 +337,11 @@ theorem overlay_errors (hp : 0 < p) (hp' : p ≤ 1) (hn : xs.Nodup)
       refine le_trans he ?_
       calc
         _ ≤ s * U^4 * (p^c / (s * U^16)) := mul_le_mul_of_nonneg_right hC hτ.le
-        _ = p^c * (1 / U^12) := by field_simp; ring
+        _ = p^c * (1 / U^12) := by field_simp
     · calc
         _ ≤ U^2 * (1 / U^12) := mul_le_mul_of_nonneg_right hT
           (div_nonneg zero_le_one (pow_pos hU _).le)
-        _ = 1 / U^10 := by field_simp; ring
+        _ = 1 / U^10 := by field_simp
   · refine le_trans (slot_union hp.le hp' hμ J someTest test coverT (B := 1 / U^16) ?_) ?_
     · intro j hj
       have he := low_test hp.le hp' hn hμ hμsum (P j) (hP j hj) (hc j hj)
@@ -353,6 +353,6 @@ theorem overlay_errors (hp : 0 < p) (hp' : p ≤ 1) (hn : xs.Nodup)
     · calc
         _ ≤ U^2 * (1 / U^16) := mul_le_mul_of_nonneg_right hT
           (div_nonneg zero_le_one (pow_pos hU _).le)
-        _ = 1 / U^14 := by field_simp; ring
+        _ = 1 / U^14 := by field_simp
 
 end RangeParity.Mask

@@ -1,0 +1,411 @@
+RangeParity.Online.arbitrary_tapes {W n : ℕ} (large : 2 ^ 16384 ≤ W) (even : Even W)
+  (budget : RangeParity.WindowCost.side W (2 ^ 36) ≤ n) (width : n ≤ W ^ (128 * W)) :
+  ∃ p,
+    p.W = W ∧
+      2 ^ 36 ≤ p.D ∧
+        32 * (p.L + 1) * p.N + 1 ≤ n ∧
+          p.LegalStream n ∧
+            p.operations ≤ n ∧
+              n ≤ 13 * p.operations ∧
+                ∀ (A V : ℕ) (T : Type) [inst : MeasurableSpace T] (μ : MeasureTheory.Measure T)
+                  [MeasureTheory.IsProbabilityMeasure μ] (F : T → p.Algorithm A V),
+                  A * V + 1 ≤ 2 ^ W →
+                    (∀ (tu : ℝ),
+                        8 * tu ≤ ↑W →
+                          MeasureTheory.Integrable (fun t => p.hit (F t)) μ →
+                            MeasureTheory.Integrable (fun t => p.Q (F t)) μ →
+                              MeasureTheory.Integrable (fun t => p.U (F t)) μ →
+                                2 / 3 ≤ ∫ (t : T), p.hit (F t) ∂μ →
+                                  ∫ (t : T), p.U (F t) ∂μ ≤ 2 * ↑p.N * 4 * ↑p.L * tu →
+                                    (Real.log ↑n / (1300 * Real.log ↑W)) ^ (5 / 3) ≤
+                                      240000 * ↑RangeParity.K * ∫ (t : T), p.Q (F t) ∂μ) ∧
+                      (MeasureTheory.Integrable (fun t => RangeParity.Online.Params.MQ.accuracy p (F t)) μ →
+                        MeasureTheory.Integrable (fun t => RangeParity.Online.Params.MQ.total p (F t)) μ →
+                          2 / 3 ≤ ∫ (t : T), RangeParity.Online.Params.MQ.accuracy p (F t) ∂μ →
+                            ↑n * (Real.log ↑n / (1300 * Real.log ↑W)) ^ (5 / 3) ≤
+                              405600000 * ↑RangeParity.K * ∫ (t : T), RangeParity.Online.Params.MQ.total p (F t) ∂μ)
+def RangeParity.Online.Params.LegalStream : RangeParity.Online.Params → ℕ → Prop :=
+fun p n =>
+  ∀ (X : p.Table) (q : p.Ask),
+    have s := RangeParity.Online.Params.MQ.plain p X;
+    have allPoints := s.prefix (2 * p.N);
+    allPoints.Nodup ∧
+      allPoints.length = 2 * p.N * (4 * p.L) ∧
+        (∀ a ∈ allPoints, RangeParity.Geometry.InGrid n a) ∧
+          RangeParity.Geometry.InGrid n (p.ask q) ∧
+            ∀ (t : p.Mark), p.truth X t q = RangeParity.Geometry.dominanceParity (p.ask q) (s.prefix (p.focal t + 1))
+def RangeParity.Online.Params.hit : (p : RangeParity.Online.Params) → {A V : ℕ} → p.Algorithm A V → ℝ :=
+fun p {A V} M => p.accuracy (fun x => M) fun x x => none
+def RangeParity.Online.Params.Q : (p : RangeParity.Online.Params) → {A V : ℕ} → p.Algorithm A V → ℝ :=
+fun p {A V} M => p.queryCost (fun x => M) fun x x => none
+def RangeParity.Online.Params.U : (p : RangeParity.Online.Params) → {A V : ℕ} → p.Algorithm A V → ℝ :=
+fun p {A V} M => p.totalCost (fun x => M) fun x x => none
+def RangeParity.Online.Params.MQ.total : (p : RangeParity.Online.Params) → {A V : ℕ} → p.Algorithm A V → ℝ :=
+fun p {A V} M =>
+  RangeParity.Moment.mean fun X => RangeParity.Moment.mean fun Y => ↑(RangeParity.Online.Params.MQ.work p M X Y)
+def RangeParity.Online.Params.MQ.accuracy : (p : RangeParity.Online.Params) → {A V : ℕ} → p.Algorithm A V → ℝ :=
+fun p {A V} M => RangeParity.Online.Params.MQ.score p M fun X t q r => if r.2.1 = p.truth X t q then 1 else 0
+'RangeParity.Online.arbitrary_tapes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.integrate_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.query_tape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.MQ.tape_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.legalStream' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.request_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Execution.Stream.prefix_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+RangeParity.Online.final_query {W n : ℕ} (large : 2 ^ 16384 ≤ W) (even : Even W)
+  (budget : RangeParity.WindowCost.side W (2 ^ 36) ≤ n) (width : n ≤ W ^ (128 * W)) :
+  ∃ p,
+    p.W = W ∧
+      2 ^ 36 ≤ p.D ∧
+        32 * (p.L + 1) * p.N + 1 ≤ n ∧
+          n ≤ 130 * p.L * p.N ∧
+            2 * p.N * (4 * p.L + p.L) ≤ n ∧
+              ∀ (A V : ℕ) (T : Type) [inst : Fintype T] (μ : RangeParity.Law T) (M : T → p.Algorithm A V) (tu : ℝ),
+                A * V + 1 ≤ 2 ^ W →
+                  8 * tu ≤ ↑W →
+                    (∀ (X : p.Table) (b : p.Mark) (j : p.Ask),
+                        2 / 3 ≤
+                          μ.avg fun t =>
+                            if
+                                RangeParity.Execution.Machine.answer (M t) (p.stream (fun x x => none) ((), X))
+                                    (p.focal b) (p.raw j) =
+                                  p.truth X b j then
+                              1
+                            else 0) →
+                      (∀ (X : p.Table),
+                          (μ.avg fun t =>
+                              ↑(RangeParity.Execution.Machine.start (M t) (p.stream (fun x x => none) ((), X))
+                                    (2 * p.N)).cost) ≤
+                            2 * ↑p.N * 4 * ↑p.L * tu) →
+                        (Real.log ↑n / (1300 * Real.log ↑W)) ^ (5 / 3) ≤
+                          240000 * ↑RangeParity.K * μ.avg fun t => p.queryCost (fun x => M t) fun x x => none
+RangeParity.Online.interleaved {W n : ℕ} (large : 2 ^ 16384 ≤ W) (even : Even W)
+  (budget : RangeParity.WindowCost.side W (2 ^ 36) ≤ n) (width : n ≤ W ^ (128 * W)) :
+  ∃ p,
+    p.W = W ∧
+      2 ^ 36 ≤ p.D ∧
+        32 * (p.L + 1) * p.N + 1 ≤ n ∧
+          p.operations ≤ n ∧
+            n ≤ 13 * p.operations ∧
+              ∀ (A V : ℕ) (T : Type) [inst : Fintype T] (μ : RangeParity.Law T) (F : T → p.Algorithm A V),
+                A * V + 1 ≤ 2 ^ W →
+                  (∀ (X : p.Table) (Y : RangeParity.Online.Params.MQ.Book p) (j : Fin p.L) (t : p.Mark),
+                      2 / 3 ≤
+                        μ.avg fun r =>
+                          if
+                              (RangeParity.Online.Params.MQ.actualRun p (F r) X Y j t).2.1 =
+                                p.truth X t (Y (RangeParity.Online.Params.MQ.mark p t, j)) then
+                            1
+                          else 0) →
+                    ↑n * (Real.log ↑n / (1300 * Real.log ↑W)) ^ (5 / 3) ≤
+                      405600000 * ↑RangeParity.K * RangeParity.Online.Params.MQ.expected p μ F
+RangeParity.Online.Params.legal (p : RangeParity.Online.Params) {n : ℕ} (hn : 32 * (p.L + 1) * p.N + 1 ≤ n)
+  (X : p.Table) (j : p.Ask) :
+  have s := RangeParity.Online.Params.MQ.plain p X;
+  have ps := RangeParity.RankCompression.stream p.B p.L p.publicSchedule (s.deposits (2 * p.N));
+  ps.Nodup ∧
+    ps.length = 2 * p.N * (4 * p.L) ∧
+      (∀ a ∈ ps, RangeParity.Geometry.InGrid n a) ∧
+        RangeParity.Geometry.InGrid n (p.ask j) ∧ ∀ (t : p.Mark), s.deposits (p.focal t + 1) = p.deposits X t
+RangeParity.Online.Params.windows (p : RangeParity.Online.Params) {σ : Type} [Fintype σ] [Nonempty σ] {A V : ℕ}
+  (M : σ → p.Algorithm A V) (past : σ → ℕ → Option RangeParity.Geometry.Point) (pair : A * V + 1 ≤ 2 ^ p.W)
+  (ha : 133 / 200 ≤ p.accuracy M past) (i : ℕ) :
+  i ∈ RangeParity.WindowCost.epochs p.D → Nonempty (((p.arena M past pair).model ha).Window i)
+structure RangeParity.Execution.Machine (A V R : Type) : Type
+number of parameters: 3
+fields:
+  RangeParity.Execution.Machine.initial : RangeParity.Replay.Memory A V
+  RangeParity.Execution.Machine.register : R
+  RangeParity.Execution.Machine.insert : ℕ → ℕ → R → RangeParity.Geometry.Point → RangeParity.Replay.Tree A V R
+  RangeParity.Execution.Machine.query : ℕ → R → RangeParity.Geometry.Point → RangeParity.Replay.Tree A V (Bool × R)
+constructor:
+  RangeParity.Execution.Machine.mk {A V R : Type} (initial : RangeParity.Replay.Memory A V) (register : R)
+    (insert : ℕ → ℕ → R → RangeParity.Geometry.Point → RangeParity.Replay.Tree A V R)
+    (query : ℕ → R → RangeParity.Geometry.Point → RangeParity.Replay.Tree A V (Bool × R)) :
+    RangeParity.Execution.Machine A V R
+structure RangeParity.Online.Params : Type
+number of parameters: 0
+fields:
+  RangeParity.Online.Params.W : ℕ
+  RangeParity.Online.Params.D : ℕ
+  RangeParity.Online.Params.large : 2 ^ 16384 ≤ self.W
+  RangeParity.Online.Params.even : Even self.W
+  RangeParity.Online.Params.wide : 2 ≤ self.W
+  RangeParity.Online.Params.deep : RangeParity.K ≤ self.D
+  RangeParity.Online.Params.fits : 2 * self.D ≤ self.W
+  RangeParity.Online.Params.N : ℕ
+  RangeParity.Online.Params.horizon : RangeParity.WindowCost.steps (self.W ^ 128) self.D ≤ self.N
+constructor:
+  RangeParity.Online.Params.mk (W D : ℕ) (large : 2 ^ 16384 ≤ W) (even : Even W) (wide : 2 ≤ W)
+    (deep : RangeParity.K ≤ D) (fits : 2 * D ≤ W) (N : ℕ) (horizon : RangeParity.WindowCost.steps (W ^ 128) D ≤ N) :
+    RangeParity.Online.Params
+def RangeParity.Online.Params.truth : (p : RangeParity.Online.Params) → p.Table → p.Mark → p.Ask → Bool :=
+fun p X t j => RangeParity.Geometry.dominanceParity (p.ask j) (p.points X t)
+def RangeParity.Online.Params.MQ.expected : (p : RangeParity.Online.Params) →
+  {A V : ℕ} → {T : Type} → [inst : Fintype T] → RangeParity.Law T → (T → p.Algorithm A V) → ℝ :=
+fun p {A V} {T} [Fintype T] μ F => μ.avg fun t => RangeParity.Online.Params.MQ.total p (F t)
+structure RangeParity.Law.{u_1} (Ω : Type u_1) [Fintype Ω] : Type u_1
+number of parameters: 2
+fields:
+  RangeParity.Law.w : Ω → ℝ
+  RangeParity.Law.nonneg : ∀ (x : Ω), 0 ≤ self.w x
+  RangeParity.Law.total : ∑ x, self.w x = 1
+constructor:
+  RangeParity.Law.mk.{u_1} {Ω : Type u_1} [Fintype Ω] (w : Ω → ℝ) (nonneg : ∀ (x : Ω), 0 ≤ w x) (total : ∑ x, w x = 1) :
+    RangeParity.Law Ω
+'RangeParity.Online.final_query' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.final_query_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.interleaved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.windows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.certificates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.tradeoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.MQ.randomized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.Params.MQ.of_pointwise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Online.large_horizon' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Law.randomized_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+RangeParity.TrialsModel.five_thirds {Ω : Type} [Fintype Ω] {E : Finset ℕ} (m : RangeParity.TrialsModel Ω E)
+  (large : RangeParity.K ≤ E.card) (views : ∀ i ∈ E, Nonempty (m.Window i)) :
+  ↑E.card ^ (5 / 3) ≤ 200 * ↑RangeParity.K * ((m.μ.avg fun x => ↑(m.Q x)) + 3 * (m.a + m.ρ * (m.a + 1)) / ↑m.W)
+RangeParity.TrialsModel.certificates {Ω : Type} [Fintype Ω] {E : Finset ℕ} (m : RangeParity.TrialsModel Ω E)
+  (views : ∀ i ∈ E, Nonempty (m.Window i)) : m.run.HasCertificates 16384 4096
+structure RangeParity.TrialsModel (Ω : Type) [Fintype Ω] (E : Finset ℕ) : Type
+number of parameters: 3
+fields:
+  RangeParity.TrialsModel.W : ℕ
+  RangeParity.TrialsModel.wide : 2 ≤ self.W
+  RangeParity.TrialsModel.epochs : ∀ i ∈ E, 1 ≤ i ∧ i ≤ self.W
+  RangeParity.TrialsModel.depths : ∀ i ∈ E, E.card ≤ i + 1
+  RangeParity.TrialsModel.μ : RangeParity.Law Ω
+  RangeParity.TrialsModel.uniform : ∀ (ω : Ω), self.μ.w ω = (↑(Fintype.card Ω))⁻¹
+  RangeParity.TrialsModel.Q : Ω → ℕ
+  RangeParity.TrialsModel.correct : Ω → Bool
+  RangeParity.TrialsModel.accurate : 133 / 200 ≤ self.μ.avg fun x => if self.correct x = true then 1 else 0
+  RangeParity.TrialsModel.a : ℝ
+  RangeParity.TrialsModel.ρ : ℝ
+  RangeParity.TrialsModel.work : RangeParity.BadCharge.Work self.μ E (↑self.W) self.a self.ρ
+  RangeParity.TrialsModel.owner : Ω → ℕ → Option ℕ
+  RangeParity.TrialsModel.frequency : Ω → ℕ → ℝ
+constructor:
+  RangeParity.TrialsModel.mk {Ω : Type} [Fintype Ω] {E : Finset ℕ} (W : ℕ) (wide : 2 ≤ W)
+    (epochs : ∀ i ∈ E, 1 ≤ i ∧ i ≤ W) (depths : ∀ i ∈ E, E.card ≤ i + 1) (μ : RangeParity.Law Ω)
+    (uniform : ∀ (ω : Ω), μ.w ω = (↑(Fintype.card Ω))⁻¹) (Q : Ω → ℕ) (correct : Ω → Bool)
+    (accurate : 133 / 200 ≤ μ.avg fun x => if correct x = true then 1 else 0) (a ρ : ℝ)
+    (work : RangeParity.BadCharge.Work μ E (↑W) a ρ) (owner : Ω → ℕ → Option ℕ) (frequency : Ω → ℕ → ℝ) :
+    RangeParity.TrialsModel Ω E
+structure RangeParity.TrialsModel.Window {Ω : Type} [Fintype Ω] {E : Finset ℕ} (m : RangeParity.TrialsModel Ω E)
+  (i : ℕ) : Type
+number of parameters: 5
+fields:
+  RangeParity.TrialsModel.Window.u : RangeParity.Cycle i
+  RangeParity.TrialsModel.Window.width : self.u.W = m.W
+  RangeParity.TrialsModel.Window.patch : self.u.Patch
+  RangeParity.TrialsModel.Window.point : self.u.History × self.u.Q ≃ Ω
+  RangeParity.TrialsModel.Window.valid : ∀ (x : self.u.History) (q : self.u.Q),
+      m.work.valid (self.point (x, q)) = true → self.u.valid x = true
+  RangeParity.TrialsModel.Window.answer : ∀ (x : self.u.History) (q : self.u.Q),
+      m.work.valid (self.point (x, q)) = true →
+        m.correct (self.point (x, q)) = true →
+          m.Q (self.point (x, q)) ≤ m.W ^ 2 →
+            (RangeParity.Replay.run (self.u.W ^ 2) (self.u.tree x q) (self.u.memory x)).answer =
+              some (self.u.target x q)
+  RangeParity.TrialsModel.Window.length : ∀ (x : self.u.History) (q : self.u.Q),
+      m.work.valid (self.point (x, q)) = true →
+        List.length (RangeParity.Replay.run (self.u.W ^ 2) (self.u.tree x q) (self.u.memory x)).trace ≤
+          m.Q (self.point (x, q))
+  RangeParity.TrialsModel.Window.lastWrite : ∀ (x : self.u.History) (q : self.u.Q),
+      m.work.valid (self.point (x, q)) = true →
+        ∀ (j : ℕ) (a : Fin self.u.addresses) (w : Fin self.u.words),
+          (RangeParity.Replay.run (self.u.W ^ 2) (self.u.tree x q) (self.u.memory x)).trace[j]? =
+              some (RangeParity.Replay.Event.read a w) →
+            w ≠ self.u.fallback x a → m.owner (self.point (x, q)) j = some i
+  RangeParity.TrialsModel.Window.frequency : ∀ (x : self.u.History) (q : self.u.Q),
+      m.work.valid (self.point (x, q)) = true →
+        ∀ (j : ℕ) (a : Fin self.u.addresses),
+          (RangeParity.Replay.run (self.u.W ^ 2) (self.u.tree x q) (self.u.memory x)).request j = some a →
+            m.frequency (self.point (x, q)) j = ((self.u.replay 0).source x).frequency j a
+constructor:
+  RangeParity.TrialsModel.Window.mk {Ω : Type} [Fintype Ω] {E : Finset ℕ} {m : RangeParity.TrialsModel Ω E} {i : ℕ}
+    (u : RangeParity.Cycle i) (width : u.W = m.W) (patch : u.Patch) (point : u.History × u.Q ≃ Ω)
+    (valid : ∀ (x : u.History) (q : u.Q), m.work.valid (point (x, q)) = true → u.valid x = true)
+    (answer :
+      ∀ (x : u.History) (q : u.Q),
+        m.work.valid (point (x, q)) = true →
+          m.correct (point (x, q)) = true →
+            m.Q (point (x, q)) ≤ m.W ^ 2 →
+              (RangeParity.Replay.run (u.W ^ 2) (u.tree x q) (u.memory x)).answer = some (u.target x q))
+    (length :
+      ∀ (x : u.History) (q : u.Q),
+        m.work.valid (point (x, q)) = true →
+          List.length (RangeParity.Replay.run (u.W ^ 2) (u.tree x q) (u.memory x)).trace ≤ m.Q (point (x, q)))
+    (lastWrite :
+      ∀ (x : u.History) (q : u.Q),
+        m.work.valid (point (x, q)) = true →
+          ∀ (j : ℕ) (a : Fin u.addresses) (w : Fin u.words),
+            (RangeParity.Replay.run (u.W ^ 2) (u.tree x q) (u.memory x)).trace[j]? =
+                some (RangeParity.Replay.Event.read a w) →
+              w ≠ u.fallback x a → m.owner (point (x, q)) j = some i)
+    (frequency :
+      ∀ (x : u.History) (q : u.Q),
+        m.work.valid (point (x, q)) = true →
+          ∀ (j : ℕ) (a : Fin u.addresses),
+            (RangeParity.Replay.run (u.W ^ 2) (u.tree x q) (u.memory x)).request j = some a →
+              m.frequency (point (x, q)) j = ((u.replay 0).source x).frequency j a) :
+    m.Window i
+structure RangeParity.Cycle (d : ℕ) : Type
+number of parameters: 1
+fields:
+  RangeParity.Cycle.W : ℕ
+  RangeParity.Cycle.ℓ : ℕ
+  RangeParity.Cycle.large : 2 ^ 16384 ≤ self.W
+  RangeParity.Cycle.even : Even self.W
+  RangeParity.Cycle.depth : 8192 ≤ d
+  RangeParity.Cycle.hd : d ≤ self.ℓ
+  RangeParity.Cycle.hB : 0 < self.W ^ 128
+  RangeParity.Cycle.histories : ℕ
+  RangeParity.Cycle.queries : ℕ
+  RangeParity.Cycle.pub : ℕ
+  RangeParity.Cycle.addresses : ℕ
+  RangeParity.Cycle.words : ℕ
+  RangeParity.Cycle.pairSize : self.addresses * self.words + 1 ≤ 2 ^ self.W ^ 2
+  RangeParity.Cycle.coords : Fin (self.queries + 1) ≃ RangeParity.ExposureDigits.Query self.ℓ (self.W ^ 128)
+  RangeParity.Cycle.split : Fin (self.histories + 1) ≃
+      Fin (self.pub + 1) × (Fin (d * (self.W ^ 128) ^ d * self.W ^ 128) → Bool)
+  RangeParity.Cycle.schedule : List RangeParity.Geometry.Deposit
+  RangeParity.Cycle.deposits : Fin (self.histories + 1) → List RangeParity.Geometry.Deposit
+  RangeParity.Cycle.outside : Fin (self.pub + 1) → List RangeParity.Geometry.Deposit
+  RangeParity.Cycle.matchesPrefix : ∀ (i : Fin (self.histories + 1)),
+      RangeParity.RankCompression.Matches self.schedule (self.deposits i)
+  RangeParity.Cycle.cycle : ∀ (i : Fin (self.histories + 1)),
+      (self.deposits i).Perm
+        (RangeParity.Geometry.allEdges (self.W ^ 128) d
+            (RangeParity.ExposureDigits.cycleLabels ⋯ (RangeParity.ExposureDigits.edgeAlphabet d (self.W ^ 128))
+              (self.split i).2) ++
+          self.outside (self.split i).1)
+  RangeParity.Cycle.valid : Fin (self.histories + 1) → Bool
+  RangeParity.Cycle.tree : Fin (self.histories + 1) →
+      Fin (self.queries + 1) → RangeParity.Replay.Tree (Fin self.addresses) (Fin self.words) Bool
+  RangeParity.Cycle.readOnly : ∀ (i : Fin (self.histories + 1)) (q : Fin (self.queries + 1)),
+      RangeParity.ReplayProgram.ReadOnly (self.tree i q)
+  RangeParity.Cycle.memory : Fin (self.histories + 1) → Fin self.addresses → Fin self.words
+  RangeParity.Cycle.fallback : Fin (self.histories + 1) → Fin self.addresses → Fin self.words
+  RangeParity.Cycle.changes : ∀ (i : Fin (self.histories + 1)),
+      {a | self.memory i a ≠ self.fallback i a}.card ≤ d * (self.W ^ 128) ^ d * self.W ^ 128 * self.W ^ 5
+constructor:
+  RangeParity.Cycle.mk {d : ℕ} (W ℓ : ℕ) (large : 2 ^ 16384 ≤ W) (even : Even W) (depth : 8192 ≤ d) (hd : d ≤ ℓ)
+    (hB : 0 < W ^ 128) (histories queries pub addresses words : ℕ) (pairSize : addresses * words + 1 ≤ 2 ^ W ^ 2)
+    (coords : Fin (queries + 1) ≃ RangeParity.ExposureDigits.Query ℓ (W ^ 128))
+    (split : Fin (histories + 1) ≃ Fin (pub + 1) × (Fin (d * (W ^ 128) ^ d * W ^ 128) → Bool))
+    (schedule : List RangeParity.Geometry.Deposit) (deposits : Fin (histories + 1) → List RangeParity.Geometry.Deposit)
+    (outside : Fin (pub + 1) → List RangeParity.Geometry.Deposit)
+    (matchesPrefix : ∀ (i : Fin (histories + 1)), RangeParity.RankCompression.Matches schedule (deposits i))
+    (cycle :
+      ∀ (i : Fin (histories + 1)),
+        (deposits i).Perm
+          (RangeParity.Geometry.allEdges (W ^ 128) d
+              (RangeParity.ExposureDigits.cycleLabels hB (RangeParity.ExposureDigits.edgeAlphabet d (W ^ 128))
+                (split i).2) ++
+            outside (split i).1))
+    (valid : Fin (histories + 1) → Bool)
+    (tree : Fin (histories + 1) → Fin (queries + 1) → RangeParity.Replay.Tree (Fin addresses) (Fin words) Bool)
+    (readOnly : ∀ (i : Fin (histories + 1)) (q : Fin (queries + 1)), RangeParity.ReplayProgram.ReadOnly (tree i q))
+    (memory fallback : Fin (histories + 1) → Fin addresses → Fin words)
+    (changes :
+      ∀ (i : Fin (histories + 1)), {a | memory i a ≠ fallback i a}.card ≤ d * (W ^ 128) ^ d * W ^ 128 * W ^ 5) :
+    RangeParity.Cycle d
+structure RangeParity.Cycle.Patch {d : ℕ} (u : RangeParity.Cycle d) : Type
+number of parameters: 2
+fields:
+  RangeParity.Cycle.Patch.before : u.Public → Fin u.addresses → Fin u.words
+  RangeParity.Cycle.Patch.stateBits : ℕ
+  RangeParity.Cycle.Patch.pairBits : ℕ
+  RangeParity.Cycle.Patch.limit : ℕ
+  RangeParity.Cycle.Patch.pair : u.addresses * u.words + 1 ≤ 2 ^ self.pairBits
+  RangeParity.Cycle.Patch.size : self.stateBits + self.pairBits * self.limit ≤ u.baseBits
+  RangeParity.Cycle.Patch.state : u.History → Fin (2 ^ self.stateBits)
+  RangeParity.Cycle.Patch.algorithm : u.Public →
+      Fin (2 ^ self.stateBits) → u.Q → RangeParity.Replay.Tree (Fin u.addresses) (Fin u.words) Bool
+  RangeParity.Cycle.Patch.same : ∀ (i : Fin (u.histories + 1)),
+      u.valid i = true → self.algorithm (u.split i).1 (self.state i) = u.tree i
+  RangeParity.Cycle.Patch.later : ∀ (i : Fin (u.histories + 1)),
+      u.valid i = true → {a | u.fallback i a ≠ self.before (u.split i).1 a}.card ≤ self.limit
+constructor:
+  RangeParity.Cycle.Patch.mk {d : ℕ} {u : RangeParity.Cycle d} (before : u.Public → Fin u.addresses → Fin u.words)
+    (stateBits pairBits limit : ℕ) (pair : u.addresses * u.words + 1 ≤ 2 ^ pairBits)
+    (size : stateBits + pairBits * limit ≤ u.baseBits) (state : u.History → Fin (2 ^ stateBits))
+    (algorithm : u.Public → Fin (2 ^ stateBits) → u.Q → RangeParity.Replay.Tree (Fin u.addresses) (Fin u.words) Bool)
+    (same : ∀ (i : Fin (u.histories + 1)), u.valid i = true → algorithm (u.split i).1 (state i) = u.tree i)
+    (later :
+      ∀ (i : Fin (u.histories + 1)), u.valid i = true → {a | u.fallback i a ≠ before (u.split i).1 a}.card ≤ limit) :
+    u.Patch
+structure RangeParity.BadCharge.Work {Ω : Type} [Fintype Ω] (μ : RangeParity.Law Ω) (E : Finset ℕ) (W a ρ : ℝ) : Type
+number of parameters: 7
+fields:
+  RangeParity.BadCharge.Work.size : ℕ → ℝ
+  RangeParity.BadCharge.Work.window : ℕ → Ω → ℝ
+  RangeParity.BadCharge.Work.later : ℕ → Ω → ℝ
+  RangeParity.BadCharge.Work.changes : ℕ → Ω → ℝ
+  RangeParity.BadCharge.Work.patch : ℕ → Ω → ℝ
+  RangeParity.BadCharge.Work.large : 1 ≤ W
+  RangeParity.BadCharge.Work.epochs : ↑E.card ≤ W
+  RangeParity.BadCharge.Work.cost_nonneg : 0 ≤ a
+  RangeParity.BadCharge.Work.bits_nonneg : 0 ≤ ρ
+  RangeParity.BadCharge.Work.size_lower : ∀ i ∈ E, W ^ 256 ≤ self.size i
+  RangeParity.BadCharge.Work.window_nonneg : ∀ i ∈ E, ∀ (x : Ω), 0 ≤ self.window i x
+  RangeParity.BadCharge.Work.later_nonneg : ∀ i ∈ E, ∀ (x : Ω), 0 ≤ self.later i x
+  RangeParity.BadCharge.Work.charge_changes : ∀ i ∈ E, ∀ (x : Ω), self.changes i x ≤ self.window i x
+  RangeParity.BadCharge.Work.charge_patch : ∀ i ∈ E, ∀ (x : Ω), self.patch i x ≤ ρ * W * (self.later i x + 1)
+  RangeParity.BadCharge.Work.window_bound : ∀ i ∈ E, μ.avg (self.window i) ≤ self.size i * W * a
+  RangeParity.BadCharge.Work.later_bound : ∀ i ∈ E, μ.avg (self.later i) * W ^ 128 ≤ self.size i * W * a
+constructor:
+  RangeParity.BadCharge.Work.mk {Ω : Type} [Fintype Ω] {μ : RangeParity.Law Ω} {E : Finset ℕ} {W a ρ : ℝ} (size : ℕ → ℝ)
+    (window later changes patch : ℕ → Ω → ℝ) (large : 1 ≤ W) (epochs : ↑E.card ≤ W) (cost_nonneg : 0 ≤ a)
+    (bits_nonneg : 0 ≤ ρ) (size_lower : ∀ i ∈ E, W ^ 256 ≤ size i) (window_nonneg : ∀ i ∈ E, ∀ (x : Ω), 0 ≤ window i x)
+    (later_nonneg : ∀ i ∈ E, ∀ (x : Ω), 0 ≤ later i x) (charge_changes : ∀ i ∈ E, ∀ (x : Ω), changes i x ≤ window i x)
+    (charge_patch : ∀ i ∈ E, ∀ (x : Ω), patch i x ≤ ρ * W * (later i x + 1))
+    (window_bound : ∀ i ∈ E, μ.avg (window i) ≤ size i * W * a)
+    (later_bound : ∀ i ∈ E, μ.avg (later i) * W ^ 128 ≤ size i * W * a) : RangeParity.BadCharge.Work μ E W a ρ
+def RangeParity.Run.HasCertificates : {Ω σ : Type} →
+  [inst : Fintype Ω] → {E : Finset ℕ} → RangeParity.Run Ω σ E → ℕ → ℕ → Prop :=
+fun {Ω σ} [Fintype Ω] {E} z R C =>
+  ∀ (v : ℕ),
+    0 < v →
+      4 * R * (C + 1) * v ^ 3 ≤ E.card →
+        ∀ i ∈ E,
+          ∃ k,
+            16 ≤ k ∧
+              ∃ b,
+                Nonempty (RangeParity.FirstMask.Coupling b ((z.trials (v ^ 2)).mass i) (v ^ 2)) ∧
+                  ∀ (s : Finset (Fin k)),
+                    ¬RangeParity.Selector.small Finset.univ s →
+                      ∃ p,
+                        ∀ (x : b.X) (qs : b.Batch),
+                          Nonempty (RangeParity.SecondMask.Expansion k v (b.ideal s x qs) (p.estimate (C * v ^ 3) x qs))
+'RangeParity.TrialsModel.five_thirds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.TrialsModel.certificates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Run.certificates_of_epochs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Broadcast.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Broadcast.represented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.ReplayProgram.compressCapped_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.FirstMask.ReplayData.BaseCode.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.FirstMask.ReplayData.ts_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.FirstMask.ReplayData.TrialMap.retained_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.CompiledMask.FilterData.accurate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Compile.Program.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.RankCompression.compressed_dominance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.ExposureDigits.fibers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Run.five_thirds_of_certificates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Run.five_thirds_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Run.cheap_epoch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.FirstMask.Coupling.preserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.SecondMask.Expansion.error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.CoeffNorm.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Damping.exists_filter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Exposure.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Repeats.uniform_exceptional_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Load.conditional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Geometry.interleaved_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.batch_filter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Prequery.Protocol.views_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RangeParity.Exposure.interactive_small' depends on axioms: [propext, Classical.choice, Quot.sound]

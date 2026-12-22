@@ -130,7 +130,7 @@ theorem prescribed_bound (space : Finset Ω) (visits : Finset V) (bad : Ω → F
     have hj : j ∈ visits := hI (mem_insert_self _ _)
     have hs : I ⊆ visits := fun i hi => hI (mem_insert_of_mem hi)
     have hn : j ∉ I := fun h => (lt_irrefl j) (hlt j h)
-    rw [card_insert_of_not_mem hn, pow_succ, pow_succ]
+    rw [card_insert_of_notMem hn, pow_succ, pow_succ]
     calc
       _ = ((hits space bad (insert j I)).card * den) * den ^ I.card := by ac_rfl
       _ ≤ ((hits space bad I).card * num) * den ^ I.card :=

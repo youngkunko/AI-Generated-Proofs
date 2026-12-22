@@ -19,6 +19,16 @@ jobs:
           build: "true"
           use-mathlib-cache: "true"
       - name: Inspect hypotheses and axiom dependencies
-        run: lake env lean -DwarningAsError=true Audit.lean
+        shell: bash
+        run: |
+          set -eo pipefail
+          lake env lean -DwarningAsError=true Audit.lean | tee "$RUNNER_TEMP/audit.txt"
+          python3 scripts/check_axioms.py "$RUNNER_TEMP/audit.txt"
       - name: Check the standalone proof
-        run: lake env lean -DwarningAsError=true ParityFiveThirds.lean
+        run: |
+          python3 scripts/bundle.py --check
+          lake env lean -DwarningAsError=true ParityFiveThirds.lean
+      - name: Check the abstract interface and repeated-address example
+        run: |
+          lake env lean -DwarningAsError=true tests/Boundary.lean
+          python3 tests/branch_check.py

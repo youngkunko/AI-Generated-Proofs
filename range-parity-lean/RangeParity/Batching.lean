@@ -184,7 +184,7 @@ theorem goodMass_lower (hf : Faithful success regular eligible pred truth) :
   intro qs
   by_cases h : goodBatch (success x) qs ∧ regular qs = true
   · obtain ⟨ha, hb⟩ := hf x qs h.1 h.2
-    simp [h, h.1, h.2, z, ha, Selector.correct, hb]
+    simp [h, z, ha, Selector.correct, hb]
   · rw [if_neg h]
     unfold z Selector.correct
     split

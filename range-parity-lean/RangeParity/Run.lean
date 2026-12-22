@@ -10,7 +10,7 @@ structure Run (Ω σ : Type) [Fintype Ω] (E : Finset ℕ) where
   μ : Law Ω
   probes : Ω → ℕ
   correct : Ω → Bool
-  accurate : (2:ℝ)/3 ≤ μ.avg (fun x => if correct x then 1 else 0)
+  accurate : (133:ℝ)/200 ≤ μ.avg (fun x => if correct x then 1 else 0)
   trace : ∀ h : ℕ, Ω → Traffic.Trace σ E h
   length : ∀ h x, (trace h x).slots.card ≤ probes x
 
