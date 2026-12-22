@@ -1,14 +1,21 @@
 name: Lean
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: range-parity-lean
     steps:
       - uses: actions/checkout@v4
       - uses: leanprover/lean-action@v1
         with:
+          lake-package-directory: range-parity-lean
           build: "true"
           use-mathlib-cache: "true"
       - name: Inspect hypotheses and axiom dependencies
