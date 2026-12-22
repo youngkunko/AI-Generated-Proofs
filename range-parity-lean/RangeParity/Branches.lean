@@ -111,11 +111,11 @@ theorem decode_positives (t : Tree) (w : List Bool) :
   induction t generalizing w with
   | abort => rfl
   | leaf v => rfl
-  | forced t ih => simp [decode, List.count_cons, ih]
+  | forced t ih => simp [decode, ih]
   | split p n ip ineg =>
     cases w with
     | nil => rfl
-    | cons b w => cases b <;> simp [decode, List.count_cons, ip, ineg]
+    | cons b w => cases b <;> simp [decode, ip, ineg]
 
 /-- At most J positives and exactly e missed changes. -/
 def words : Tree → ℕ → ℕ → List (List Bool)
@@ -141,7 +141,7 @@ theorem mem_words (t : Tree) (j e : ℕ) (w : List Bool) :
     | nil => cases j <;> cases e <;> simp [words, read]
     | cons b w =>
       cases b <;> cases j <;> cases e <;>
-        simp [words, read, List.count_cons, ip, ineg]
+        simp [words, read, ip, ineg]
 
 theorem full_mem_words (t : Tree) (j e : ℕ) (w : List Bool) (hw : t.run w ≠ none) :
     t.encode w ∈ t.words j e ↔ w.count true ≤ j ∧ (t.encode w).count false = e := by

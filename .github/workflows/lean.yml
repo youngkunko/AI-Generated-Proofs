@@ -1,0 +1,34 @@
+name: Lean
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: range-parity-lean
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: range-parity-lean
+          build: "true"
+          use-mathlib-cache: "true"
+      - name: Inspect hypotheses and axiom dependencies
+        shell: bash
+        run: |
+          set -eo pipefail
+          lake env lean -DwarningAsError=true Audit.lean | tee "$RUNNER_TEMP/audit.txt"
+          python3 scripts/check_axioms.py "$RUNNER_TEMP/audit.txt"
+      - name: Check the standalone proof
+        run: |
+          python3 scripts/bundle.py --check
+          lake env lean -DwarningAsError=true ParityFiveThirds.lean
+      - name: Check the abstract interface and repeated-address example
+        run: |
+          lake env lean -DwarningAsError=true tests/Boundary.lean
+          python3 tests/branch_check.py

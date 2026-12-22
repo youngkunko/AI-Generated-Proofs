@@ -66,7 +66,7 @@ theorem compare_events {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
   have hc := h q hq S hS
   by_cases ho : cap < S.card <;>
     cases hg : good q <;> cases he : err q S <;> cases ht : test q S <;>
-    cases hs : success q S <;> norm_num [hg,he,ht,hs,ho, Nat.le_of_not_lt] at hc ⊢
+    cases hs : success q S <;> simp [hg,he,ht,hs,ho] at hc ⊢ <;> norm_num
 
 variable {k : ℕ} {b : Experiment k} {mass : ℝ} {c : ℕ}
 

@@ -58,7 +58,7 @@ lemma chi_by_edge (edge : I → E) (x : E → Bool) :
 theorem odd_orthogonality (edge : I → E) (e : E)
     (he : Odd (multiplicity edge e)) : mean (chi edge) = 0 := by
   have hz : (∑ b : Bool, sign b ^ multiplicity edge e) = 0 := by
-    simp [Fintype.sum_bool, sign, he.neg_one_pow]
+    simp [sign, he.neg_one_pow]
   have hsum : (∑ x, chi edge x) = ∏ a, ∑ b : Bool, sign b ^ multiplicity edge a := by
     simp_rw [chi_by_edge]
     exact (Fintype.prod_sum (κ := fun _ : E => Bool)
@@ -87,7 +87,7 @@ theorem orthogonality (edge : I → E) :
       intro e _
       cases he : x e <;> simp [sign, (hev e).neg_one_pow]
     have hne : (Fintype.card (E → Bool) : ℝ) ≠ 0 := by positivity
-    simp [mean, hone, hne]
+    simp [mean, hone]
   · rename_i h
     obtain ⟨e, he⟩ := not_forall.mp h
     exact odd_orthogonality edge e (Nat.not_even_iff_odd.mp he)

@@ -144,7 +144,7 @@ theorem denominator_bound (hu : 0 < u) (hu' : u < N) (J : ℕ) :
     unfold arg radius
     rw [sq_sqrt hv.le]
     have h : 0 < 1-u/N := sub_pos.mpr ((div_lt_one hn).mpr hu')
-    field_simp
+    field_simp; ring
   rw [hden]
   refine le_trans (exp_le_exp.mpr ?_) (lower_T hr hr' _)
   exact (div_le_iff₀ hr).mp (Nat.le_ceil _)
@@ -232,7 +232,6 @@ private theorem scale_product {n j : ℕ} (hn : 0 < n) (i : ℕ) :
       rw [show (9/8:ℝ) = (3/4:ℝ)^2 * 2 by norm_num, mul_pow, ← pow_mul,
         Nat.mul_comm 2 i, pow_mul]
       field_simp
-      ring
 
 theorem degreeAt_bound {n j i : ℕ} (hj : 0 < j) (hi : i < layers n j) :
     (degreeAt n j i : ℝ) ≤ 41 * √((n:ℝ)*j) * (3/4)^i := by

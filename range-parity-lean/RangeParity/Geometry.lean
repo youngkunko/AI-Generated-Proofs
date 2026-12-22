@@ -97,7 +97,7 @@ theorem prefix_interval {s : Nat} (hs : 0 < s) (u x : Nat) :
     · have hn : x / s ≠ u := by omega
       simp [lo, hi, hn]
     · have he : x / s = u := by omega
-      simp [lo, hi, he]
+      simp [he]
   · have hi : ¬u + 1 ≤ x / s := by omega
     have hn : x / s ≠ u := by omega
     simp [lo, hi, hn]
@@ -110,7 +110,7 @@ theorem raw_correct {B : Nat} (hB : 0 < B) (levels : Nat) (q : Point) (d : Depos
     dominanceParity q (raw B levels d) = (d.bit && traverses B levels q d) := by
   cases h : d.bit with
   | false =>
-    simp [raw, h, dominanceParity, List.replicate_succ, ← Bool.xor_assoc]
+    simp [raw, h, dominanceParity, List.replicate_succ]
   | true =>
     simp only [raw, h, if_true, Bool.true_and]
     rw [corners_parity, prefix_interval (Nat.pow_pos hB), prefix_interval (Nat.pow_pos hB)]

@@ -1,0 +1,333 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.94in,top=0.96in,bottom=0.93in,headheight=15pt,headsep=16pt,footskip=28pt]{geometry}
+\usepackage{lmodern,amsmath,amssymb,amsthm,xcolor,microtype}
+\definecolor{ink}{HTML}{172F45}
+\definecolor{teal}{HTML}{00665E}
+\definecolor{line}{HTML}{9CB6B5}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 3pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 3pt}
+\raggedbottom
+\emergencystretch=1.6em
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cQ}{\mathcal Q}
+\newcommand{\cG}{\mathcal G}
+\newcommand{\code}[1]{\text{\small\ttfamily #1}}
+\newcommand{\lead}[1]{\par\smallskip{\color{teal}\bfseries #1.}\enspace}
+\newcommand{\pagehead}[2]{\clearpage\gdef\headlabel{#1}{\Large\bfseries\color{ink}#2\par}\vspace{2pt}}
+\def\headlabel{1\quad Statement and scope}
+\makeatletter
+\def\ps@proofnote{%
+\def\@oddhead{\small\rmfamily\color{teal}DYNAMIC 2D RANGE PARITY\hfil\headlabel}%
+\let\@evenhead\@oddhead
+\def\@oddfoot{\small\rmfamily\color{ink}Simulation certificates\hfil Revised\qquad December 22, 2026\qquad\thepage}%
+\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{proofnote}
+\begin{document}
+{\LARGE\bfseries\color{ink}Constructing the simulation certificates\\[3pt]for the five-thirds lower bound\par}
+\vspace{6pt}{\color{line}\hrule height 0.8pt}
+\medskip
+{\small\rmfamily\color{teal}RESEARCH NOTE\quad / \quad PAPER PROOF AND FINITE LEAN VARIANT\par}
+
+\lead{Where the hypothesis enters} The abstract type \code{Run} does not imply \code{Run.HasCertificates}. For example, a singleton law with no probes, empty traces, scale $128i$ and every answer declared correct has retained mass one at every epoch. For sufficiently many epochs, certificates would force that mass below $127/200$. To obtain the certificates one must connect the answers and the probe traces to the random updates.
+
+\lead{Two versions} Sections 2--9 give the paper argument with one deposit per step. Appendix A supplies the finite estimates. Appendix B describes the separate finite Lean result for grouped rounds with a probability law on deterministic decision-tree machines. It specifies the exact hypotheses, the choice of horizon and the two accuracy thresholds.
+
+\lead{Claim} Each algorithm of finite expected cost in the stated model gives a finite run $z$ on the distributions in Section 2. For all sufficiently large $n$ the run satisfies
+\[
+  \boxed{z.\mathrm{HasCertificates}(16384,4096)}
+  \qquad\text{and}\qquad
+  z.\mathrm{cost}=O(t+1),\qquad D=|E|.
+\]
+Here $E$ is the set of large epochs. In the first setting $t$ denotes expected query cost. In the second it denotes expected total work divided by the number of steps. The witnesses include a charge for invalid histories. Adaptive queries may use any number of rounds.
+
+\lead{Model and consequences} In online dominance parity on $[n]^2$, insert distinct points and answer with the parity of the number dominated coordinatewise by a query point. Allow input-independent preprocessing, $w$-bit words and addresses, $w=\Omega(\log n)$, and $O(1)$ persistent words outside memory. All reads and writes count, including persistent query writes. Require almost sure termination on every input and error at most $1/3$ per query of every fixed sequence. Coins are independent of the inputs. Section 3 specifies state and tape access. Logarithms are base two unless marked $\ln$.
+\begin{itemize}
+\setlength{\itemsep}{3pt}
+\item For a stream of insertions followed by one query, let $t_u\ge1$ bound expected amortized insertion cost on insertion streams, with $\log(wt_u)=o(\log n)$. The expected query cost on the distribution in Section 2 satisfies
+\[
+                t_q=\Omega\!\left((\log n/\log(wt_u))^{5/3}\right).
+\]
+\item For $\log w=o(\log n)$ there is a fixed distribution of $\Theta(n)$ interleaved operations with expected total cost $\Omega(n(\log n/\log w)^{5/3})$. No operation has an individual cost cap in this assertion.
+\end{itemize}
+
+\lead{Scope} The finite construction starts from a machine and its actual accuracy. It has no simulation premise. Section 3 explains how to tabulate almost surely terminating executions on finite input support. This step and the asymptotic interpretation are on paper.
+
+\pagehead{Distribution}{2\quad A uniform history with one hidden cycle}
+
+Take $W$ to be the least power of two at least $(wt_u)^2$ in the first setting and at least $w^2$ in the second. This leaves room for fixed address tags, words and persistent state, with $\log W=\Theta(\log(wt_u))$ or $\Theta(\log w)$, respectively. Use
+\[
+ B=W^{128},\quad \ell=\left\lfloor\frac{\log n}{2\log B}\right\rfloor,\quad
+ E=\{\lceil\ell/2\rceil,\ldots,\ell\},\quad D=|E|,\quad N_0=\lfloor n/20\rfloor.
+\]
+Thus $\ell\to\infty$, $\ell\le W$ eventually, and $B=n^{o(1)}$. At depth $i$ put $k_i=B^i$ and $s_i=i k_i B$. A query is a pair $x,y$ of independent uniform length-$\ell$ strings on $[B]$, ordered lexicographically on each axis. In layer $j=1,\ldots,i$, it visits the edge
+\[
+ (j,x_{1:i+1-j},y_{1:j-1},y_j).
+\]
+Removing the last digit gives its entering vertex, uniform on $k_i$ possibilities within that layer. There are $s_i$ edges at depth $i$.
+
+\lead{Insertions} Cycle through the depths $1,\ldots,\ell$ for $N_0$ steps. At each depth cycle through its edges in a fixed order. Each visit deposits an independent fair bit on the current edge, by addition modulo two. Its query region is a product of two prefix intervals. For a one, insert the four corners of the two-dimensional difference array of that rectangle, using successors of the upper endpoints. For a zero, insert four dummies beyond all query cutoffs. The parity of dominated corners is the product of the two interval indicators. Thus the answer is the XOR of all deposits on requested edges.
+
+Within each raw coordinate block give the four insertion positions of each step their own distinct offsets, fixed across both bit choices. Query at block ends. Rank compress the public union of both alternatives and all cutoffs on each axis. There are at most $8N_0+B^\ell<n$ ranks per axis. All points are distinct and the coordinate translation is independent of the realized bits. The algorithm sees the individual point insertions in order.
+
+\lead{Focal query} Choose $b$ uniformly from $\{\lfloor N_0/2\rfloor+1,\ldots,N_0\}$. For one final query, stop after the insertions at $b$ and ask the query. For total work, ask a fresh independent query at every step and mark the query at $b$ only for analysis. In both cases the algorithm has no advance notice of $b$. Take $S_i=\ell\sum_{j\le i}s_j$ and $S_0=0$. Epoch $i$ contains the steps
+\[
+                 b-S_i+1,\ldots,b-S_{i-1},
+\]
+up to, and excluding, the focal query. They fit because $S_\ell=O(\ell^2B\sqrt n)=o(n)$. Every epoch $i$ contains precisely $s_i$ visits to depth $i$, a full cycle.
+
+\lead{Independence} Retain unused future randomness in the probability space. Reindex the query at $b$ separately. Conditional on $b$, the $s_i$ focal-depth bits in epoch $i$ can be listed in edge order as $X$. This is a permutation of independent bit positions. The outside data consist of the mark, all other bit positions, and all nonfocal query coordinates. The history space is uniformly bijective to outside data times $\{0,1\}^{s_i}$, and the focal query is independent. Neither previous answers nor any memory contents are supplied as outside data.
+
+\pagehead{Program and epochs}{3\quad A deterministic run and its traffic}
+
+Run three independent copies, preserving all three memories and registers through every update and query. Return the majority bit. The expected cost triples, tagged addresses take $O(w)$ bits, and the error falls to at most $7/27$. In the final-query case, couple each insertion prefix to the uninterrupted $N_0$-step insertion stream. This uses the secrecy of the mark. In the interleaved case use the full run.
+
+\lead{Fixing tapes} Fresh random tapes can be indexed by operation. Any cursor or random state carried between operations must fit the persistent state. Internal computation is free. An invocation can depend on its input, the public operation index, the registers, the fixed tapes and the replies observed so far. After the tapes are fixed these data determine its next action.
+
+Mean focal cost is $O(t)$ by definition or by uniform marking. Mean full work is $O(N_0t_u)$ for insertions alone and $O(N_0t)$ otherwise. Fix common tapes with distributional error at most $0.32$ and both mean costs at most 20 times their expectations. Markov gives this since $(7/27)/0.32+2/20<1$. A zero-mean cost vanishes almost surely. Almost sure termination holds simultaneously on the finite input support. Tabulate the finite union of reached paths for each invocation, completing missing branches by fixed default leaves. A default uses only the invocation data above. Use these trees for all epochs. Let $a$ be expected full work per step on the fixed tapes.
+
+\lead{Memory} Write $M$ for the memory just before the focal query. For epoch $i$, patch the pre-epoch memory with the last values of all addresses written later, before the query. Call this fallback $F_i$. Send one final value per distinct later-written address plus the current persistent words. Even for repeated writes the length field therefore takes $O(W)$ bits. Put $\Delta_i=\{a:M(a)\ne F_i(a)\}$. Each such address was last written in epoch $i$, so the $\Delta_i$ are pairwise disjoint. Earlier persistent query writes are included.
+
+Let $\cG$ require simultaneously at each $i\in E$ that $|\Delta_i|\le s_iW^5$ and the patch with registers costs at most $s_i/W^4$ bits. A fixed step lies in at most $\ell s_i$ focal windows of index $i$ and at most $2\ell s_i/B$ later intervals. For the cost bounds only, charge whole steps including the marked step. Expected window work is $O(\ell s_i a)$ and expected later work is $O(\ell s_i a/B)$. Each later write costs $O(W)$ bits, plus $O(W)$ fixed overhead for registers and lengths. Markov and a union bound give
+\[
+ \Prb(\cG^c)=O\!\left(\frac{D\ell a}{W^5}+
+       \frac{D\ell a W^5}{B}+\frac{D W^5}{\min_{i\in E}s_i}\right)
+ =O\!\left(\frac{a}{W^3}+\frac{W^6}{\min_{i\in E}s_i}\right).
+\]
+The event itself uses only the prefix before the focal query. In particular the marked query can affect the work upper bound but cannot affect membership in $\cG$.
+
+\lead{The run} Use the uniform law on histories and focal coordinates and the actual correctness indicator, so accuracy is at least $0.68$. For focal cost $Q$ of the amplified program define the abstract probe charge
+\[
+ Q'=Q+(D(D+1)+1)\ind_{\cG^c}.
+\]
+This extra charge excludes all failed histories from retention while leaving them in the law. Its expectation is $O(a/W)+o(1)$ since $D\le W$ and $s_i\ge B^2$. Thus $\E Q'=O(t+1)$, using $a=O(t_u)=O(W)$ or $a=O(t)$, respectively.
+
+\pagehead{Traffic and first mask}{4\quad Charging tests before drawing the mask}
+
+For the focal query only, truncate at $T=W^2$ original probes, simulate writes privately and cache previously read words. This gives a read-only tree with at most $T$ fresh reads, no repeated address on any path and a default bit on timeout. Each fresh read corresponds to a distinct original probe. The true slot count is at most $Q\le Q'$. On $Q\le T$ the answer agrees with the machine, including a halt immediately after its last permitted probe. Earlier operations are unchanged.
+
+Fix a history in $\cG$. For every slot $j$ and address $a$, let $f_{j,a}$ be the uniform probability of that request on the true compressed tree. These numbers do not depend on the focal epoch. Write $s=s_i$, $d=i$, $k=B^d$. For every nonnegative integer $h$ use
+\[
+ p=W^{-16},\qquad H=\frac{W^8}{s},\qquad
+ \tau=\frac{p^h}{sW^{17}},\qquad L=\frac{p^{2h}}{sW^{33}} .
+\]
+Use a separate null symbol for a halted computation. The trace in \code{Traffic.Trace} consists of actual read slots. Charge a change to epoch $i$ if its address lies in $\Delta_i$. Charge a potential test at \emph{every} slot with $L\le f_{j,a}<H$. On $\cG^c$ use an empty trace. Last-write ownership proves disjointness of changes. With bucket $\lfloor-\log_W f_{j,a}\rfloor$ and center $128(i+1)+34+32h$, charged tests have buckets in
+\[
+ [128(i+1)-8,\ 128(i+1)+34+32h].
+\]
+Indeed $s=iW^{128(i+1)}$ and $1\le i\le W$. The width is at most $44+48h$ and centers are spaced by 128. This supplies the trace and length fields of \code{Run}.
+
+\lead{Choose a budget} Put $R=16384$, $C=4096$ and $K=4R(C+1)$. Fix \emph{any} $v\ge1$ with $Kv^3\le D$, and \emph{any} $i\in E$. Put $h=v^2$. A retained trial is an actual success with $Q'\le D(h+1)$, at most $h$ changes and at most $h^2$ potential tests. This is exactly \code{Trials.keep}. Since $h+1\le 2v^3\le D$, we have $D(h+1)\le D^2\le W^2$. The penalty alone exceeds this charge cap. Retention therefore implies $\cG$ and the truncated tree reaches its actual answer.
+
+\lead{The first sample} Use a public independent rate-$p$ mask $S$ on all addresses. Send the sampled differences and their true words. Also send the true words at every $(j,a)$ with $f_{j,a}\ge H$. Abort if the sampled difference count exceeds $m=\lfloor s/W^6\rfloor$. Temporarily ignore that cap. Form the sample memory by patching $F_i$ with the sampled differences. Use publications only as direct replies. The decoder learns the published positions and words, with no access to the other true frequencies.
+
+For a query, start from its own empty prefix. At a published slot use the supplied word. Otherwise patch the sample memory by the original replies observed on this query so far. Enumerate ordinary compressed computations for all possible queries on this one patched memory, with the same starting registers. Test the proposed address if its slot frequency there is at least $\tau$. A test in the \emph{ideal} replay uses $M(a)$, and an untested request uses $F_i(a)$. This is \code{Overlay.Experiment.simulated}. Its decisions use no second mask. The enumeration never recursively calls replay.
+
+\lead{Returns} Reject after more than $h^2$ test occurrences or $h$ observed original words differing from $F_i$, including those supplied by publications. Reject all queries on $\cG^c$ or first-mask overflow. Otherwise return the replay answer, using the fixed default if the truncated computation timed out. This specifies the Boolean returns and guesses of a single experiment $b_i$ with the actual parity as target.
+
+\pagehead{FirstMask.Coupling}{5\quad Exact marginals and the retained queries}
+
+Use the uniform coordinate space $\cQ$ and the uniform row space of pairs (history, first seed). Each seed is a vector of independent digits in $\{0,\ldots,W^{16}-1\}$, with zero meaning sampled. This realizes the mask on the full address universe. The entering vertices of Section 2 give \code{Experiment.fibers} with equality. Enumerate each nonempty finite set as a consecutive finite type. Here $k=B^i\ge16$.
+
+\lead{Coupling fields} Use the compressed trees and the true and fallback memories as the source, with changes $\Delta_i$, depth $T$, uniform query weights, and the publication predicate from Section 4. On $\cG^c$ use a fixed halted tree, equal memories and empty changes, and reject the whole row. For the coupling fields use
+\[
+  U=W,\qquad s_{\rm src}=sW,\qquad c=h,\qquad \mathrm{cap}=m .
+\]
+Then the active change count is at most $s_{\rm src}U^4$, $T\le U^2$, and the two formal thresholds are precisely $\tau,L$. For support size $u\le sW^5$, Markov applied to $2^{|S|}$ bounds the overflow probability by
+\[
+        \frac{(1+p)^u}{2^{m+1}}
+        \le \exp\!\left(s/W^{11}-(\ln 2)s/W^6\right)<1/400.
+\]
+Define \code{good} to be retention in Section 4. Its mass is exactly the run's retained mass, and on it every true prefix contains at most $h$ changed reads.
+
+\lead{The row map} The coupling samples only on $\Delta_i$. For $S\subseteq\Delta_i$ use the row with digit zero exactly on $S$ and digit one elsewhere. Success for each query depends on the seed only through $S$. A uniform full vector restricted to the selected support gives each subset $S$ probability $p^{|S|}(1-p)^{u-|S|}$. Summing over subsets proves \code{rate\_eq}. The map receives no query. The actual experiment keeps its uniform full vectors, including on rejected rows.
+
+\lead{Faithfulness} Suppose a retained query has exact uncapped replay, no \code{unlikelyTest}, and no sample overflow. Every test is unpublished and hence has true frequency below $H$. The agreeing prefix and absence of an unlikely test give frequency at least $L$. All its tests were therefore charged in the true trace. Both local caps hold, and its answer is correct. This proves the universal implication \code{faithful} on every supported mask.
+
+\lead{Forcing} Fix a \emph{retained} query and a slot $j$. Let $A$ consist of the changed addresses in its true prefix before $j$. Then $|A|\le h$ and $A$ is independent of $S$. If $\psi\ge0$ is any function of the mask, then
+\[
+ \E_S\psi(S\cup A)=p^{-|A|}\E_S[\ind_{\{A\subseteq S\}}\psi(S)]
+ \le p^{-h}\E_S\psi(S).
+\]
+The patched memory on an agreeing prefix is exactly the sample at $S\cup A$. It reproduces the next true request because every earlier reply was restored. A first disagreement must be an unpublished, untested change. Apply the inequality with this fixed forcing set. In the upper bound drop the prefix and retention restrictions, then sum over all queries. For a first omission use the event that the ordinary request on the sample is in $\Delta_i$ with sample frequency below $\tau$. Its total mass is at most $|\Delta_i|\tau$ per slot. An unlikely test has true frequency below $L$ but patched frequency at least $\tau$. Keep the true request fixed. At most $1/\tau$ addresses meet the sample threshold, so the mass from true frequencies below $L$ is at most $L/\tau$ per slot. After summing over slots the two bounds are $Tp^{-h}|\Delta_i|\tau\le W^{-10}$ and $Tp^{-h}L/\tau\le W^{-14}$. Together with the cap this gives retained mass $\le b_i.\mathrm{rate}+1/200$.
+
+\pagehead{Branch expansion}{6\quad From an adaptive batch to a fixed tree}
+
+Fix a retained selector $I\subseteq[k]$ with $1024|I|\ge k$, a row and an ordered batch $\mathbf q$ of $k$ coordinates. A batch is regular if at most $kd/8192$ visits are in entering vertices with load greater than $32768$ in their layer. Use the sign of selected predictions multiplied by the sign of the selected true parities. The target $G$ is this agreement sign if the batch is regular and all ideal queries return, and zero otherwise. A bit $b$ has sign $(-1)^b$, and signs of lists are products. This gives \code{Experiment.ideal}. The selector and batch are sampled independently. The row and both sampling seeds are shared across the batch.
+
+For a query $q$, let $O(q)$ be the parity contributed by deposits outside the hidden cycle. Its true sign is $(-1)^{O(q)}$ times the product of the hidden edge signs on its path. The selected product therefore has hidden factor
+\[
+ \chi_X(\mathbf q)=\prod_{u\in I}\prod_{j=1}^d(-1)^{X_{e_j(q_u)}},
+\]
+where $e_j(q_u)$ is the edge visited in layer $j$. The remaining factor is public.
+
+\lead{Tree} Execute the queries sequentially with separate states. Irregularity, an initial abort, or a query rejecting gives an abort leaf. At an attempted test beyond the local test budget, abort before creating another node. At each other test occurrence at address $a$, create a forced negative node if $a\notin\Delta_i$. If $a\in\Delta_i$, create a split with positive child using $M(a)$ and negative child using $F_i(a)$. All remaining operations between tests are deterministic from the first message and preceding replies. Assign the agreement sign to every returning leaf. This tree is analytical and may depend on the true row.
+
+Taking the positive child at every split gives exactly the ideal replay. Its value, with abort valued at zero, is $G$. A positive choice exposes a changed word. Since the cached tree never repeats a read within a query, the change cap allows at most $h$ positives per query on any returning path. Thus \code{Branches.Tree} has
+\[
+ N=kh^2=kv^4\quad\text{as a depth bound},\qquad
+ J=kh=kv^2\quad\text{as a bound on positives on return}.
+\]
+An address tested by two queries occupies two positions. No second mask is drawn during construction. If the ideal path rejects, retain all other returning branches.
+
+\lead{Filtering} For a returning branch let $e$ count its negative decisions at split nodes. Forced negatives contribute nothing to $e$. The decisions at split nodes alone determine the branch. With $e$ misses and at most $J$ positives there are at most $\sum_{u=0}^J\binom{e+u}{u}=\binom{e+J+1}{J}$ such branches. The only possible zero-miss return is the ideal path. Use $P=\code{Damping.P}(N,J)$ and its Boolean expansion
+\[
+ P(|A|)=\sum_{\alpha:\,A_\alpha\subseteq A} c_\alpha,\qquad
+ |A_\alpha|\le165kv^3,\quad \sum_\alpha|c_\alpha|\le\exp(993kv^3).
+\]
+Use $\sqrt{NJ}=kv^3$ in \code{CoeffNorm.expansion} and \code{Damping.total\_degree}. The filter has $P(0)=1$. The bound \code{Damping.P\_tail} gives
+\[
+ \sum_{e=1}^{N}\binom{e+J+1}{J}|P(e)|\le e^{-10J},\qquad
+ \left|\sum_{\text{returning branches }b} g_bP(e_b)-G\right|\le e^{-10J},
+\]
+where $g_b$ denotes the leaf sign. The filtered sum is \code{tree.eval} in the source. This argument includes $v=1$, when $N=J$ and the roots alone suffice.
+
+\pagehead{SecondMask.Expansion}{7\quad Compiling the branch sum into address requests}
+
+Use no terms on irregular tuples or initial aborts. Otherwise the decoder must implement the sum without knowing which nodes are forced. For every $P_+\subseteq[N]$ of size at most $J$ and every monomial index $\alpha$, compile a plan with coefficient $c_\alpha$. Its dictionary contains only changed addresses, with their original words. Number tests in occurrence order. Use the actual first message, restarting each query with an empty prefix. Reject on an overlap $P_+\cap A_\alpha$, a local cap failure, an unused required position, or a missing requested word.
+
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item At $j\in P_+$ request the changed word and give it to the replay.
+\item At $j\in A_\alpha$ request the changed word, discard its value and give the replay the fallback word. That check cannot alter any later decision.
+\item At every other test give the fallback word without requesting anything.
+\end{itemize}
+At a returning leaf output the sign of selected predictions times the public outside parity sign. This computation has exactly the constructors \code{request}, \code{reject}, \code{finish}. The intervening computations use only public data, the first message and earlier replies. They can be unrolled into the continuations of the requests.
+
+\lead{Expansion identity} On the full dictionary, a positive set $P_+$ whose replay returns with all guesses used gives exactly one returning branch. Conversely each returning branch has precisely one such set because unused guesses reject. For that branch the monomial succeeds exactly if $A_\alpha$ is contained in its missed positions. Induction through successive tests proves both claims, including when the branch has already made mistakes. Summing over $\alpha$ gives $P(e_b)$. Multiply externally by the true selected hidden sign $\chi_X(\mathbf q)$ to obtain $g_bP(e_b)$. Writing $V_{P_+,\alpha}$ for the full plan value, zero on rejection, gives \code{expand} in the form
+\[
+ \sum_{P_+,\alpha}\big(\chi_X(\mathbf q)c_\alpha\big)V_{P_+,\alpha}
+    =\sum_{\text{returning } b}g_bP(e_b).
+\]
+The analytical witness uses the parenthesized coefficient. The decoder uses only $c_\alpha$.
+
+\lead{One shared second mask} Each plan on the full dictionary either rejects or requires a fixed set $U_*$ of distinct addresses. Its execution on a masked dictionary can only agree with that execution or reject at the first missing request. The decoder counts distinct addresses along a successful execution and multiplies its result by $p^{-|U_*|}$. A fresh rate-$p$ mask $Z$ shared by all terms covers $U_*$ with probability $p^{|U_*|}$. Linearity gives the exact filtered expectation before the cap. In particular a repeated address costs one inverse factor even when its occurrences in the tree have different guesses.
+
+\lead{Size} Put $d_* = 166kv^3$. Each plan needs at most $J+165kv^3\le d_*$ addresses and has absolute unscaled value at most one. Using $J/N\le1$ in the binomial generating function bounds the number of guesses by $(\mathrm e N/J)^J$. Thus the total coefficient mass is at most
+\[
+ L_*=\exp(996kv^3),\quad\text{since}\quad J(1+2\ln v)\le3kv^3 .
+\]
+The absolute scaled sum is at most $L_*p^{-d_*}\le W^{4096kv^3}=:F_*$ for $W\ge 2^{16384}$.
+
+\pagehead{Presentation and exposure}{8\quad One decoder for every row and batch}
+
+For each retained selector use the full independent second seed as the uniform presentation tape. Its digits have the same law as those of the first seed. The row times tape is bijective to (outside data, first seed, second seed) times $X$, by the permutation in Section 2. Thus the \code{split} in \code{Presentation} preserves the full uniform law, including rejected rows. Enumerate queries and edges in the indicated order. Hidden labels are already in edge order.
+
+\lead{Message} Given the public data and $X$, the sender computes the true history. On $\cG^c$ or first-sample overflow, send an abort symbol in place of the entire first packet. Otherwise send the later patch, registers, heavy entries and first sample with words. The second packet contains its own overflow symbol or the second sample with words. No overflow list is ever transmitted. An empty sample is a valid dictionary.
+
+There are at most $1/H$ heavy addresses per slot, hence at most $T/H=s/W^6$ entries, even counting each slot separately. Each sample fits $m=s/W^6$ entries. With $O(W)$ bits per entry and $O(W)$ fixed overhead, the patch allowance gives total size $O(s/W^4)$. The first packet flags a failed row even when the true patch alone would exceed its allowance. The sender fixes this code before seeing the batch. The receiver computes the pre-epoch memory by running the public prefix on the fixed tapes.
+
+Implement Section 7 using the second sample, divide by $F_*$, and force zero on abort or irregularity. Clamp to $[-1,1]$ with defaults for malformed messages. This does not alter any genuine value. The resulting decoder is fixed for each message and public input. Its \code{Exposure.signed} restores $F_*$ and multiplies by $\chi_X$.
+
+\lead{Tape identity and slack} For each row and batch, restrict the second seed to $\Delta_i$ to obtain exactly the Bernoulli expectation in \code{SecondMask.Expansion.tape}. Use the sorted list of differences for \code{xs}, their partial dictionary for \code{mem}, the plans of Section 7, budget $m$, degree bound $d_*$ on requests, and mass bound $L_*$. On $\cG^c$, first-mask overflow or an irregular tuple the analytical witness may use an empty sum and empty support, since the decoder is identically zero there. Keep the full expansion for a rejection along the ideal path. A second-mask overflow is handled only by the cap inside the expectation. Write $u\le sW^5$ for the resulting support size. The signed expectation is precisely \code{Presentation.estimate}. The cap loss satisfies
+\[
+ \frac{L_*}{p^{d_*}}\,\frac{(1+p)^u}{2^{m+1}}
+ \le \exp\!\left(4096kv^3\ln W+s/W^{11}-(\ln 2)s/W^6\right)
+ \le \exp(-10kv^2).
+\]
+Here $v^3\le D\le W$ and $s/W^6=dkW^{122}$. For instance $\ln W\le W$ bounds the positive terms by $4096kW^2+dkW^{117}$, while the subtracted term is at least $dkW^{122}/2$. This proves \code{slack} even for the largest budget. Hence the absolute error \emph{after averaging only the second tape} is at most $2\exp(-10J)\le (0.58)^k/8$ for every fixed row and tuple.
+
+\lead{Frame parameters} Set $r=W^{126}$, $V=rkd$, $g=\lfloor d/8192\rfloor$. Then $r$ is even, $8192kgr\le V$, $D\le d+1\le8192(g+1)\le16384g$ for $d\ge8192$, and $O(s/W^4)\le V=s/W^2$. Use at most $2^V$ messages. The $r$ copies of selected visits inject into all $V$ visits by retaining their positions, with image size $rd|I|\ge V/1024$. The full edge at an injected site is by definition the selected edge. Section 9 verifies the remaining repeat bound.
+
+\pagehead{Static comparison}{9\quad Completing the witnesses and obtaining the bound}
+
+\lead{Repeat bound} Order all $V$ visits by layer, then by copy and query position. Mark visits of load above $32768$ within their own batch and layer. On $r$ regular batches at most $V/8192$ visits are marked. Expose all horizontal strings, then one fresh vertical digit per visit in order. The current group, its mark and all earlier repeat events are fixed before this digit. A repeat means matching an earlier unmarked edge at an unmarked visit. There are at most $32768r$ earlier unmarked competitors in the group. The conditional probability of a repeat is at most
+\[
+             \frac{32768r}{B}\le\frac1W.
+\]
+Sum over the past subject to any prescribed earlier repeats. This gives \code{Repeats.BranchBound} with numerator $32768r$ and denominator $B$. Equivalently, swapping the current digit with an auxiliary digit preserves earlier groups, digits and marks. This argument uses the independent query space before testing regularity and supplies \code{Exposure.branch}.
+
+\lead{Static upper bound} For a fixed candidate message expand the even $r$th moment of the normalized decoder's correlation with $\chi_X$. A selected edge occurring just once cancels by its independent fair bit. Fixing the candidate message here means evaluating the decoder at that codeword for every $X$, without conditioning on the actual message. On the remaining regular tuples, at least $V/1024$ visits are selected. With $m'$ marks and $u'$ repeats, at most $2m'+2u'$ visits can lack a unique edge among all visits. Indeed an edge with a marked occurrence can use at most one unmarked first occurrence, and a repeated unmarked class has at most twice as many members as repeats. Hence at least $V/4096$ repeats are necessary. For any prescribed set of repeat positions the successive bounds multiply. A union bound therefore puts the moment below $2^V W^{-\lceil V/4096\rceil}$.
+
+For fixed public data let $c_m(X)$ be the normalized correlation for message $m$. Even with advice chosen from $X$, summing over candidate messages before taking the root gives
+\[
+ \E_X |c_{m(X)}(X)|\le\left(\sum_m \E_X |c_m(X)|^r\right)^{1/r}
+ \le (2^{2V}W^{-\lceil V/4096\rceil})^{1/r}\le W^{-kg}
+\]
+since $W\ge2^{16384}$ and $8192kgr\le V$. Restoring $F_*$ costs $W^{Ckv^3}$. Since $Kv^3\le D\le 16384g$, we have $g\ge4(C+1)v^3>Cv^3+1$. Thus the signed average is at most $W^{-k}\le (0.58)^k/2$. Adding Section 8's error gives at most $5(0.58)^k/8$.
+
+\lead{Conclusion} Sections 4--5 give \code{FirstMask.Coupling}. Sections 6--9 give a single \code{Presentation} for each retained selector and \code{SecondMask.Expansion} for every row and batch. This is \code{HasCertificates} in the required quantifier order. By \code{Experiment.lower}, rate at least $0.63$ would give average selector score at least $3(0.58)^k/4$, contradicting the upper bound, with small selectors scored zero. Hence every admissible epoch has retained mass below $0.63+1/200=127/200$.
+
+Finally $D\to\infty$, so $K\le D$ eventually. The finite theorem \code{Run.five\_thirds\_of\_certificates} now gives $D^{5/3}\le200K\,\E Q'=O(t+1)$. Since $D=\Theta(\log n/\log W)\to\infty$, the additive constant is absorbed. This gives both claims.\nobreak\hfill\rule{5pt}{5pt}
+
+\pagehead{Finite estimates}{Appendix A\quad Finite inequalities used in the proof}
+
+These computations let the construction be read without running the Lean library. Write $\mathrm e=\exp(1)$.
+
+\lead{Polynomial} For each $u=2^jJ<N$, $j\ge0$, put $m_u=\lceil40J\sqrt{N/u}\rceil$. With $T_m$ the Chebyshev polynomial, the filter used in Section 6 is
+\[
+ P(x)=\prod_{a=1}^J(1-x/a)\!
+ \prod_{u}\frac{T_{m_u}((N+u-2x)/(N-u))}
+                   {T_{m_u}((N+u)/(N-u))}.
+\]
+The dyadic product is empty if $N=J$. The order sum plus $J$ is at most $(1+41\sum_{j\ge0}2^{-j/2})\sqrt{NJ}\le165\sqrt{NJ}$. Each quotient is bounded by one on $[0,N]$ and by $2\exp(-80J)$ on $[u,N]$, using $\operatorname{arcosh}((N+u)/(N-u))\ge 2\sqrt{u/N}$. On $2^jJ<e\le2^{j+1}J$, the root product has magnitude $\binom{e-1}{J}$. Its product with $\binom{e+J+1}J$ has magnitude at most $(100\cdot4^j)^J$ by $\binom{b}{J}\le(\mathrm e b/J)^J$ and $8\mathrm e^2<100$. The tail is bounded by $\sum_{j\ge0}2^jJ(100\cdot4^j)^J\exp(-79J(j+1))\le\exp(-10J)$.
+
+After substituting a sum of $N$ Boolean variables, the root product has coefficient norm at most $\binom{N+J}J\le\exp(3\sqrt{NJ})$. For a quotient, let $a$ denote the affine argument at zero. The affine norm is at most $3a$, the scalar Chebyshev coefficient norm is at most $3^{m_u}$ by recurrence, and $T_{m_u}(a)\ge a^{m_u}$ by Jensen applied to $z\mapsto z^{m_u}$ at $\exp(\pm\operatorname{arcosh}a)$. Thus each quotient costs at most $9^{m_u}$. Submultiplicativity gives the claimed $\exp(993\sqrt{NJ})$ bound even before collecting equal monomials.
+
+\lead{Selector score} Let $b$ be the success density in one row. If $b>0$, conditioning on all $k$ coordinates succeeding preserves their independence. Each conditional vertex probability is at most $1/(kb)$. For $b\ge1/2$ a given visit has fewer than two other occupants in expectation. The probability of load above $32768$ is at most $2/32768$. Markov on the marked fraction gives regularity with probability at least $1/2$. If the mean density is at least $0.63$, Jensen gives regular all-correct mass at least $(0.63^k-0.5^k)/2$. Averaging the selected signs over a uniform subset keeps exactly the all-correct eligible mass. The small-selector loss is at most $(2^{8/1024}(1+2^{-8})/2)^k\le0.506^k$ by Markov on $2^{-8|I|}$. For $k\ge16$ the difference is at least $3(0.58)^k/4$, as is seen by dividing by $0.58^k$ and checking $k=16$.
+
+\lead{Epoch accounting} For any fixed slot, window spacing bounds its potential tests by $h+1$ epochs. With disjoint changes, the number of epochs exceeding a cap is at most $Q'/(h+1)+(h+1)Q'/(h^2+1)\le3Q'/(h+1)$. The inequality uses $(h+1)^2\le2(h^2+1)$. This bound also pays for all epochs if $Q'>D(h+1)$. For any true accuracy $\gamma$, summing the losses over the $D$ epochs and using the retained mass bound gives
+\[
+ D(\gamma-127/200)(h+1)\le 3\E Q'.
+\]
+The common threshold $\gamma_0=133/200$ suffices, since $\gamma_0-127/200=3/100$. The paper construction has $\gamma\ge0.68$. Thus $D(h+1)\le100\E Q'$. For the largest admissible $v$, we have $D<K(v+1)^3$, so $D^{2/3}\le K^{2/3}(v+1)^2\le2K(v^2+1)$. With $h=v^2$, multiplication yields $D^{5/3}\le200K\E Q'$.
+
+\pagehead{Finite Lean variant}{Appendix B\quad Grouped rounds and a finite horizon}
+
+The Lean result uses a second input distribution. In this appendix $L$ denotes the number of depths and $N$ the half-horizon. They are chosen before the algorithm. The two experiments below mark queries only for analysis. Set $K=4\cdot16384\cdot4097$.
+
+\lead{Machines} Fix an even integer $W\ge2^{16384}$. There are $A$ addresses, $V$ word values and at most $2^W$ register states, with $AV+1\le2^W$. A tape selects a deterministic machine with its own initial memory, initial register and total decision trees. Tapes are independent of the inputs. Their law is arbitrary, with integrable success and work statistics. A tree sees the operation index, input and register. Reads branch on replies, writes persist and leaves update the register. A query also returns a bit. The machine cannot inspect the probe counter or the last-write timestamps used in the proof. This is the model in \code{Execution} and \code{Inputs}. In the paper scaling, a pair of $w$-bit strings and any fixed number of persistent words fit these bounds for sufficiently large $w$ because $W\ge w^2$.
+
+\lead{Parameters} Write $B=W^{128}$ and $S(W,d)=32(2d+1)B^{4d+2}+1$. Suppose
+\[
+   S(W,D_0)\le n\le W^{128W},\qquad D_0\ge K .
+\]
+Choose the largest $D$ with $S(W,D)\le n$ and put
+\[
+ L=2D,\qquad E=\{D,\ldots,2D-1\},\qquad
+ N=\left\lfloor\frac{n-1}{32(L+1)}\right\rfloor .
+\]
+Then $L\le W$, $N\ge B^{4D+2}$ and $32(L+1)N+1\le n$. The next depth fails to fit, giving $n\le W^{1300D}$. As $N\ge1$, rounding loses at most one block, so $n\le32(L+1)(N+1)\le130LN$. Thus \code{WindowCost} and \code{Horizon} give
+\[
+   2N(4L+L)\le n\le130LN,\qquad
+   \left(\frac{\ln n}{1300\ln W}\right)^{5/3}\le D^{5/3}.
+\]
+
+\lead{Schedule} Each of $2N$ rounds, numbered from zero, deposits one independent bit at each depth $1,\ldots,L$ in that order. At depth $i$ use edge number $r\bmod s_i$ in round $r$, with $s_i=iB^i B$. Rank compression uses both alternatives at every position and ranks query cutoffs by counting preceding coordinates. The grid side is at most $8(2NL)+1\le n$. Query coordinates use two independent uniform length-$L$ digit strings. In the final-query experiment stop after the $4L$ insertions of a uniform round $f\in\{N,\ldots,2N-1\}$ and ask a fresh query. In the mixed experiment each round continues with $L$ independent queries. Mark a uniform column of round $f$.
+
+\lead{Window} Let $b=f+1$, $o_i=\sum_{j=1}^{i-1}s_j$. The rounds $[b-o_i-s_i,b-o_i)$ contain one full cycle at depth $i$. They fit because $o_i+s_i\le B^{4D+2}\le N$. The $s_i$ bit positions are a cyclic shift of edge order. Conditional on the mark, the outside randomness and these reordered bits form a uniform product. The pre-window memory is recovered by setting the hidden labels to zero and executing the common prefix. The later patch and every changed address follow from the actual writes. The focal compiler caches first and caps the resulting trace at $W^2$. It preserves every short answer, and its length never exceeds the original cost.
+
+\pagehead{Finite Lean variant}{Appendix B\quad Accuracy and cost bounds}
+
+\lead{Uniform inputs} The one-query-per-round construction allows a uniform auxiliary variable independent of the deposit table, mark and fresh query. It can specify earlier queries and a machine. Write $\gamma$ for accuracy on the marked input, $Q$ for mean focal probes and $U$ for mean probes on the uninterrupted $2N$ rounds. Set $a=2U/(NW)$. The window has mean work at most $s_iU/N$, and the later interval has mean work at most $2s_iU/(NB)$ by $Bo_i\le2s_i$. A history passes when every window costs at most $s_i W^5$ probes and every later interval costs at most $s_i/W^5-1$. The latter leaves room for the register and the patch in $s_i/W^4$ bits. The auxiliary table is fixed before drawing the fresh query, so the checks can charge whole rounds without using that query.
+
+\lead{Certificates} For $\gamma\ge\gamma_0=133/200$, \code{Online.Params.certificates} constructs the witnesses from this execution. The charge for rejected histories in \code{BadCharge} and the gap in Appendix A give the \code{MachineBound} tradeoff
+\[
+ D^{5/3}\le \mathcal C(Q,U),\qquad
+ \mathcal C(Q,U)=200K\left(Q+\frac{3(2a+1)}{W}\right).
+\]
+The auxiliary variable remains inside the input average. For each tape $t$ write $\gamma_t,Q_t,U_t$ for these conditional averages and $a_t=2U_t/(NW)$. Since $\mathcal C\ge0$ and $\gamma_t\le1$, every tape satisfies $D^{5/3}(\gamma_t-\gamma_0)\le \mathcal C(Q_t,U_t)$. If $\E_t\gamma_t\ge2/3$, the gap $2/3-\gamma_0=1/600$ and affinity give
+\[
+   D^{5/3}\le600\,\mathcal C(\E_t Q_t,\E_t U_t).
+\]
+For finite laws \code{Randomized} derives the average hypothesis from per-input accuracy. For arbitrary laws \code{integrate\_bound} integrates the affine inequality directly. Neither argument needs a per-tape cost cap.
+
+\lead{Final query} For the uninterrupted insertion stream suppose $\E_t U_t\le8NLt_u$ and $8t_u\le W$. Then $\E_t a_t\le2W$ and $D^{5/3}\le120000K(\E_t Q_t+15)$.
+
+\lead{Mixed sequence} Choose a uniform column and an independent full query table as the auxiliary variable. The focused machine runs earlier columns at the end of each round's last insertion. It runs later columns just before the next round's first insertion. These transitions preserve memory, registers and all probes through the marked invocation. Only the last pending suffix can be omitted. The new timestamps record writes in the focused execution, including the shifts at round boundaries. Swapping the marked table entry with a fresh coordinate preserves the law and the pre-query state. The $NL$ possible marks cover distinct query invocations in the second half. Thus \code{ManyQueries}, \code{QueryAverage} and \code{Interleaved} give $\E_t Q_t\le P/(NL)$ and $\E_t U_t\le P$ for true mean total work $P$. Using $L\le W$ gives $D^{5/3}\le120000K(13P/(NL)+15)$.
+
+\lead{Grid scale} With $D_0=2^{36}$ we have $D^{5/3}\ge240000K\cdot15$. Absorb the constant and use $n\le130LN$. Writing $Z=(\ln n/(1300\ln W))^{5/3}$ gives
+\[
+ Z\le240000K\,\E_t Q_t\quad\text{for one query},\qquad
+ nZ\le405600000K\,P\quad\text{for mixed work}.
+\]
+
+\code{Online.arbitrary\_tapes} proves both bounds under average accuracy for the marked query. It also certifies grid legality and the parity of the actual prefix. Its machines have total probe trees on each tape.
+\end{document}
+

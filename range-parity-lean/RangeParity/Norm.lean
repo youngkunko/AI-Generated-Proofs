@@ -130,8 +130,6 @@ theorem rootsCost (k : ℕ) (hk : k ≤ j) :
     rw [abs_of_pos (by positivity : 0 < ((k:ℝ)+1)⁻¹),Nat.factorial_succ,
       Nat.cast_mul,Nat.cast_add,Nat.cast_one,pow_succ]
     field_simp
-    rw [mul_comm (k.factorial:ℝ)]
-    apply div_le_div_of_nonneg_right _ (by positivity)
     nlinarith [mul_le_mul_of_nonneg_left hkk (show 0 ≤ ((n:ℝ)+j)^k by positivity)]
 
 theorem rootsBound (hj : 0 < j) (hjn : j ≤ n) :
@@ -143,7 +141,6 @@ theorem rootsBound (hj : 0 < j) (hjn : j ≤ n) :
     unfold r
     rw [div_pow,sq_sqrt (by positivity)]
     field_simp
-    ring
   have hsum : (n:ℝ)+j ≤ j * exp (2*r) := by
     rw [two_mul,exp_add,← sq]
     have ha : r^2+1 ≤ exp r ^ 2 := by nlinarith [add_one_le_exp r]

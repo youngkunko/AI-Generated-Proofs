@@ -274,7 +274,7 @@ theorem overlay_prefix (n : Nat) (t : Tree A W R) (m f : Memory A W)
           p ++ .read a (m a) :: u.take (j - p.length - 1) := by
         rw [hr]
         conv => lhs; arg 1; rw [show j = p.length + (j - p.length - 1 + 1) by omega]
-        rw [List.take_append, List.take_succ_cons]
+        rw [List.take_append, List.take_of_length_le (by omega), Nat.add_sub_cancel_left, List.take_succ_cons]
       rw [htake] at h
       exact Bool.noConfusion ((h a w ho hne).symm.trans ht)
     constructor

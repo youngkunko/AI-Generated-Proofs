@@ -21,7 +21,7 @@ theorem mean_equiv (e : X ≃ Y) (f : Y → ℝ) :
 
 theorem mean_const [Nonempty X] (c : ℝ) : mean (fun _ : X => c) = c := by
   have h : (Fintype.card X : ℝ) ≠ 0 := by positivity
-  simp [mean, ← mul_assoc, h]
+  simp [mean, h]
 
 theorem mean_add (f g : X → ℝ) :
     mean (fun x => f x + g x) = mean f + mean g := by

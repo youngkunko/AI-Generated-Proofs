@@ -1,0 +1,6 @@
+{'abort': 88, 'all_filters': 162, 'concrete_filters': 324, 'mask_cases': 221184, 'no_dedup_signed': 108, 'no_dedup_zero_indicator': 82, 'plans': 27648, 'redirect_signed': 131, 'redirect_zero_indicator': 109, 'unchanged': 342, 'unused': 238, 'valid': 196, 'valid_repeat_plans': 438, 'wrong_plan_nodedup': 438, 'wrong_plan_redirect': 894}
+Control witnesses (memory, J, correct value, flawed expectation)
+no_dedup_signed ((1, 0, 0), 2, '1/2', '25')
+no_dedup_zero_indicator ((1, 0, 0), 2, '0', '12')
+redirect_signed ((0, 1, 1), 2, '0', '-3/4')
+redirect_zero_indicator ((0, 1, 2), 2, '1', '-1')
